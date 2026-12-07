@@ -7,7 +7,7 @@ import { TableTools } from "./TableTools";
 import { tx, localizeData } from "../lib/i18n";
 import { date, money, moneyBreakdown, total } from "../lib/finance";
 import type { CashAccountSummary, KasaSection, Language, PreparedReport, Profile, RecordItem, ReportLine } from "../lib/types";
-import { ExcelImportModal } from "./ExcelImport";
+import { ReportFiles } from "./ReportFiles";
 import { ConsolidatePanel } from "./ConsolidatePanel";
 
 // Rapor satırları kendi para birimiyle (USD, SYP, EUR...) tutulur; toplamlar para birimi başına ayrı hesaplanır.
@@ -55,7 +55,6 @@ export function ReportBuilder({
   onTabChange: (tab: "prepare" | "upload") => void;
   onDataChanged: () => void;
 }) {
-  const [uploadOpen, setUploadOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [editingReport, setEditingReport] = useState<PreparedReport | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -71,20 +70,11 @@ export function ReportBuilder({
         <div className="toolbar">
           <Title
             title={tx(language, "Rapor Yükle", "Upload Report", "Raporê Barke")}
-            sub={tx(language, "Excel raporunu bir çalışma alanı ve kasaya yükleyin; aylık gelir/gider olarak işlenir", "Upload an Excel report into a workspace and cash account; it is booked as monthly income/expense", "Raporeke Excel li qada xebatê û qaseyekê barke; wekî dahat/mesrefa mehane tê tomarkirin")}
+            sub={tx(language, "Excel raporları dosya olarak saklanır; içi kayıtlara aktarılmaz. İstediğinizde açın ya da indirin.", "Excel reports are stored as files; their contents are not turned into records. Open or download them whenever you need.", "Raporên Excel wekî pel têne parastin; naveroka wan nabe qeyd. Kengî bixwazin vekin an daxin.")}
           />
-          <button className="primary" onClick={() => setUploadOpen(true)}>⇧ {tx(language, "Excel Yükle", "Upload Excel", "Excel Barke")}</button>
         </div>
-        <ol className="reportUploadSteps">
-          <li>{tx(language, "Excel dosyasını seçin.", "Choose the Excel file.", "Pela Excel hilbijêre.")}</li>
-          <li>{tx(language, "Hangi çalışma alanına ve kasaya ekleneceğini seçin (kasa zorunludur).", "Choose which workspace and cash account it goes to (a cash account is required).", "Hilbijêre ku biçe kîjan qada xebatê û qaseyê (qase mecbûrî ye).")}</li>
-          <li>{tx(language, "Aylık tek kalem mi, her satır ayrı mı; Excel detayı eklensin mi — seçin.", "Choose monthly single item or one record per row, and whether to attach the Excel detail.", "Hilbijêre yek kalemê mehane an her rêz cuda, û detaya Excel were zêdekirin an na.")}</li>
-          <li>{tx(language, "Her ay Gelir veya Gider sayfasında ve seçtiğiniz kasada tek kalem olarak görünür; kayıttaki Detay'a basınca Excel verisinin özeti açılır.", "Each month appears as a single item on the Income or Expense page and in the chosen cash account; opening the record's Detail shows a summary of the Excel data.", "Her meh li rûpela Dahat an Mesref û di qaseya hilbijartî de wekî yek kalem xuya dibe; bi tikandina Hûrguliyê kurteya daneyên Excel vedibe.")}</li>
-        </ol>
+        <ReportFiles language={language} cashAccounts={cashAccounts} checkPassword={checkPassword} />
         <ConsolidatePanel language={language} onDone={onDataChanged} />
-        {uploadOpen && (
-          <ExcelImportModal language={language} cashAccounts={cashAccounts} sections={sections} onClose={() => setUploadOpen(false)} onDone={onDataChanged} />
-        )}
       </div>
     );
   }

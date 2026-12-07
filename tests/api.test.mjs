@@ -367,6 +367,47 @@ test("prepared reports: a user only sees and edits reports of kasas they can acc
   assert.equal(forOtherKasa.status, 403, "cannot file a report under someone else's kasa");
 });
 
+test("report files: an Excel report is stored as the file itself, listed without its contents, and hidden by kasa", async () => {
+  const bytes = Buffer.from("PK\u0003\u0004 report file api test");
+  const data = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${bytes.toString("base64")}`;
+
+  const wrongType = await call("POST", "/api/report-files", { cookie: adminCookie, body: { title: "x", fileName: "x.pdf", data } });
+  assert.equal(wrongType.status, 400, "only Excel files");
+  const html = await call("POST", "/api/report-files", { cookie: adminCookie, body: { title: "x", fileName: "x.xlsx", data: "data:text/html;base64,PGI+" } });
+  assert.equal(html.status, 400, "active content is refused");
+
+  const open = await call("POST", "/api/report-files", { cookie: adminCookie, body: { title: `${RUN_TAG}_open`, fileName: "ekim.xlsx", data, note: "aylık" } });
+  assert.equal(open.status, 201);
+  const openFile = open.json.reportFile;
+  assert.equal(openFile.size, bytes.length);
+  assert.equal(openFile.data, undefined, "the response does not echo the file");
+  const tied = await call("POST", "/api/report-files", { cookie: adminCookie, body: { title: `${RUN_TAG}_tied`, fileName: "kasa.xlsx", data, cashAccount: `${RUN_TAG}_kasa` } });
+  assert.equal(tied.status, 201);
+  const tiedFile = tied.json.reportFile;
+
+  const recordsBefore = await call("GET", "/api/records", { cookie: adminCookie });
+  assert.ok(!recordsBefore.json.records.some((r) => String(r.source).includes("report file api test")), "no records are created from the file");
+
+  const list = await call("GET", "/api/report-files", { cookie: reporterCookie });
+  assert.equal(list.status, 200);
+  const mine = list.json.reportFiles.find((f) => f.id === openFile.id);
+  assert.ok(mine, "a file without a kasa is visible to report users");
+  assert.equal(mine.data, undefined, "lists carry no file contents");
+  assert.ok(!list.json.reportFiles.some((f) => f.id === tiedFile.id), "hidden from a user without access to its kasa");
+  assert.equal((await call("GET", `/api/report-files/${tiedFile.id}`, { cookie: reporterCookie })).status, 404);
+  assert.equal((await call("DELETE", `/api/report-files/${tiedFile.id}`, { cookie: reporterCookie })).status, 404);
+  const forOtherKasa = await call("POST", "/api/report-files", { cookie: reporterCookie, body: { title: "x", fileName: "x.xlsx", data, cashAccount: `${RUN_TAG}_kasa` } });
+  assert.equal(forOtherKasa.status, 403);
+
+  const got = await call("GET", `/api/report-files/${openFile.id}`, { cookie: reporterCookie });
+  assert.equal(got.status, 200);
+  assert.equal(got.json.reportFile.data, data, "the file comes back byte for byte");
+  assert.equal(got.json.reportFile.fileName, "ekim.xlsx");
+
+  for (const f of [openFile, tiedFile]) assert.equal((await call("DELETE", `/api/report-files/${f.id}`, { cookie: adminCookie })).status, 200);
+  assert.equal((await call("GET", `/api/report-files/${openFile.id}`, { cookie: adminCookie })).status, 404);
+});
+
 test("attachments: lists carry only names and sizes; contents load per file and survive an edit by ref", async () => {
   const pdf = `data:application/pdf;base64,${Buffer.from("%PDF-1.4 api test").toString("base64")}`;
   const pdf2 = `data:application/pdf;base64,${Buffer.from("%PDF-1.4 second").toString("base64")}`;

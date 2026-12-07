@@ -200,32 +200,6 @@ export function convertLegacyKasaItem<T extends { kind: string; amount: number; 
   return { ...item, kind: item.amount < 0 ? "expense" : "income", amount: Math.abs(item.amount), cashAccount: kasaName, legacyKasa: true };
 }
 
-// Excel aktarımı (sihirbaz): gelir/gider kayıtları, isteğe bağlı detay tablosu; importKey çift aktarımı engeller.
-export const excelImportSchema = z.object({
-  batchId: z.string().min(6).max(64),
-  kasaName: z.string().trim().min(1).max(200),
-  // Yeni açılacak kasa için zorunlu; mevcut kasa verilirse oraya taşınır.
-  sectionId: z.number().int().positive().nullable().optional(),
-  items: z
-    .array(
-      z.object({
-        kind: z.enum(["income", "expense"]),
-        date: dateSchema,
-        source: shortText(200),
-        detail: shortText(2000),
-        note: shortText(2000),
-        person: shortText(200),
-        amount: amountSchema,
-        currency: currencySchema.optional().default("USD"),
-        project: shortText(200),
-        detailTable: detailTableSchema.optional().default([]),
-        importKey: z.string().max(240).optional().default(""),
-      }),
-    )
-    .min(1)
-    .max(500),
-});
-
 export const sectionInputSchema = z.object({
   // Yalnız kasa çalışma alanları/bölümleri vardır (eski Gelir/Gider bölümleri kaldırıldı).
   scope: z.literal("cash").optional().default("cash"),
@@ -371,6 +345,25 @@ export const commentInputSchema = z.object({
 
 export const reactionInputSchema = z.object({
   emoji: z.string().trim().min(1).max(8),
+});
+
+// Rapor > Rapor Yükle: Excel dosyası olduğu gibi saklanır. Sınır ~15MB (base64 ~20M karakter); yalnız Excel / CSV.
+export const REPORT_FILE_MAX_BASE64 = 20_500_000;
+export const reportFileInputSchema = z.object({
+  title: z.string().trim().min(1, "Başlık gerekli").max(200),
+  fileName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(255)
+    .refine((v) => /\.(xlsx|xlsm|xls|csv)$/i.test(v), "Yalnız Excel dosyası yüklenebilir (.xlsx, .xls, .xlsm, .csv)"),
+  data: z
+    .string()
+    .max(REPORT_FILE_MAX_BASE64, "Dosya çok büyük (en fazla ~15MB)")
+    .refine((v) => /^data:[^,]*;base64,/i.test(v), "Geçersiz dosya verisi")
+    .refine((v) => !ACTIVE_CONTENT_MIME.test(/^data:([^;,]*)/i.exec(v)?.[1] ?? ""), "Bu dosya türü güvenlik nedeniyle yüklenemez"),
+  note: z.string().max(2000).optional().default(""),
+  cashAccount: z.string().trim().max(200).optional().default(""),
 });
 
 export const preparedReportInputSchema = z.object({

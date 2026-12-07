@@ -5239,3 +5239,28 @@ header { background: transparent; border-bottom: 0; min-height: 64px; padding: 1
 .fxHeldCard.active { border-color: var(--blue); box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 18%, transparent); background: #fff; }
 .fxHeldCard.negative span { color: var(--red); }
 small.amountOrig { display: block; font-size: 10.5px; font-weight: 500; color: var(--muted); white-space: normal; line-height: 1.3; }
+
+/* Rapor > Rapor Yükle: saklanan Excel dosyaları (ReportFiles) */
+.reportFiles { display: grid; gap: 12px; margin-top: 4px; }
+.reportFilesBar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.reportFilesBar input[type="search"] { flex: 1 1 240px; min-width: 0; max-width: 420px; }
+.reportFilesEmpty { margin: 0; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; }
+.reportFileList { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.reportFileList li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.reportFileOpen { display: flex; gap: 10px; align-items: center; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.reportFileOpen i { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 8px; background: var(--green-bg); color: var(--green); font-style: normal; font-size: 16px; }
+.reportFileOpen span { display: grid; min-width: 0; }
+.reportFileOpen b, .reportFileOpen small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reportFileOpen small { color: var(--muted); font-size: 11.5px; }
+.reportFileOpen:hover b { color: var(--blue); text-decoration: underline; }
+.reportFileMeta { display: grid; gap: 2px; min-width: 0; font-size: 12px; }
+.reportFileMeta small { color: var(--muted); }
+.reportFileKasa { justify-self: start; padding: 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); font-weight: 600; font-size: 11.5px; }
+.reportFileKasa.none { color: var(--muted); font-weight: 500; }
+.reportFileNote { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reportFileActions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.reportFileActions .danger { color: var(--red); }
+@media (max-width: 720px) {
+  .reportFileList li { grid-template-columns: minmax(0, 1fr); }
+  .reportFileActions { justify-content: flex-start; }
+}
