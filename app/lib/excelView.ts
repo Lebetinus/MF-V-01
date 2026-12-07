@@ -1,4 +1,4 @@
-// Eklenmiş Excel belgesini görüntülemek için okur (içe aktarma okuyucusundan ayrı: app/lib/excelImport.ts readWorkbook).
+// Eklenmiş Excel belgesini görüntülemek için okur (Rapor Yükle ve kayıt belgeleri için).
 // Excel'deki görünüme yakın olsun diye: birleştirilmiş hücreler tek hücre olarak (colSpan / rowSpan) gelir — eskiden
 // her parçasında aynı yazı tekrar ediyordu —, gizli satır / sütunlar atlanır, sütun genişlikleri, kalın / italik yazı,
 // yazı ve dolgu renkleri ile hizalama korunur; sayılar ve tarihler Türkçe biçimde yazılır. Yalnız kullanılan alan okunur.

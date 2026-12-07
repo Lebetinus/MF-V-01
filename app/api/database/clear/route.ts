@@ -1,5 +1,5 @@
 import { getDb } from "../../../../db";
-import { archive, financeNotes, preparedReports, records } from "../../../../db/schema";
+import { archive, financeNotes, preparedReports, records, reportFiles } from "../../../../db/schema";
 import { requireSuperAdmin } from "../../_lib/auth";
 import { requireCurrentPassword } from "../../_lib/confirm-password";
 import { json, withErrorHandling } from "../../_lib/http";
@@ -27,6 +27,7 @@ export const POST = withErrorHandling(async (request: Request) => {
     await tx.delete(archive);
     await tx.delete(financeNotes);
     await tx.delete(preparedReports);
+    await tx.delete(reportFiles);
   });
 
   return json({ ok: true });

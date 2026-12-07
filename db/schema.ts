@@ -394,6 +394,25 @@ export const preparedReports = pgTable("prepared_reports", {
   expense: jsonb("expense").notNull().default([]),
 });
 
+// Rapor > Rapor Yükle: yüklenen Excel raporları içeriği okunmadan, dosyanın kendisi olarak saklanır (base64 data URL).
+// Kullanıcı istediğinde açar (önizleme) ya da indirir. Liste yanıtları `data`yı taşımaz.
+export const reportFiles = pgTable(
+  "report_files",
+  {
+    id: serial("id").primaryKey(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    title: text("title").notNull(),
+    fileName: text("file_name").notNull(),
+    size: integer("size").notNull().default(0),
+    data: text("data").notNull(),
+    note: text("note").notNull().default(""),
+    cashAccount: text("cash_account").notNull().default(""),
+    uploadedById: integer("uploaded_by_id"),
+    uploadedBy: text("uploaded_by").notNull().default(""),
+  },
+  (t) => [index("report_files_created_at_idx").on(t.createdAt)],
+);
+
 // Gelir > Gelir Çizelgesi / Gider > Gider Çizelgesi: one row per kasa/project
 // being tracked against a manually-entered budget, tagged 'income' or
 // 'expense' by `kind` so the same table backs both pages. Actual spend/income

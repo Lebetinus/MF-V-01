@@ -454,7 +454,7 @@ export function Records({
                 {!readOnly && (
                   <button type="button" role="menuitem" onClick={() => { setExcelMenuOpen(false); onGoUpload?.(); }}>
                     <i aria-hidden="true">▤</i>
-                    <span><b>{tx(language, "Rapor yükle", "Upload report", "Raporê barke")}</b><small>{tx(language, "Excel raporunu çalışma alanı ve kasa seçerek aylık kayda çevirir", "Books an Excel report into a workspace and cash account", "Raporê Excel bi hilbijartina qaseyê dike qeyd")}</small></span>
+                    <span><b>{tx(language, "Rapor yükle", "Upload report", "Raporê barke")}</b><small>{tx(language, "Excel raporunu dosya olarak saklar; istenince açılır ya da indirilir", "Stores an Excel report as a file to open or download later", "Raporê Excel wekî pel diparêze")}</small></span>
                   </button>
                 )}
               </div>
