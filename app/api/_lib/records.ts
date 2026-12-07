@@ -5,18 +5,21 @@ import { cashAccounts, kasaSections } from "../../../db/schema";
 import { canAccessCashAccount, canCreateCashAccounts, canWriteCashAccount, grantCashAccountAccess } from "./cash-access";
 import type { SessionUser } from "./auth";
 
-type StoredAttachment = { name: string; data: string };
+// role "detail": gider detay dosyası (kayıt penceresinde "Gider Detayları" bölümünde görünür); yoksa sıradan belge.
+type AttachmentRole = "detail";
+type StoredAttachment = { name: string; data: string; role?: AttachmentRole };
+const roleOf = (a: { role?: unknown } | undefined): { role?: AttachmentRole } => (a?.role === "detail" ? { role: "detail" } : {});
 
 // Liste yanıtları ekin base64 içeriğini taşımaz (canlıda bootstrap'ın ~%90'ı buydu): yalnız adı, boyutu ve
 // kayıttaki sırası gider. İçerik GET /api/records/:id/attachments/:index ile tek tek indirilir.
-export function attachmentSummaries(attachments: unknown): { name: string; data: ""; size: number; ref: number }[] {
+export function attachmentSummaries(attachments: unknown): { name: string; data: ""; size: number; ref: number; role?: AttachmentRole }[] {
   if (!Array.isArray(attachments)) return [];
   return (attachments as StoredAttachment[]).map((a, ref) => {
     const data = typeof a?.data === "string" ? a.data : "";
     const comma = data.indexOf(",");
     const body = comma >= 0 ? data.slice(comma + 1) : data;
     const padding = body.endsWith("==") ? 2 : body.endsWith("=") ? 1 : 0;
-    return { name: String(a?.name ?? ""), data: "", size: Math.max(0, Math.floor((body.length * 3) / 4) - padding), ref };
+    return { name: String(a?.name ?? ""), data: "", size: Math.max(0, Math.floor((body.length * 3) / 4) - padding), ref, ...roleOf(a) };
   });
 }
 
@@ -27,19 +30,19 @@ export function toListRecord<T extends { attachments: unknown }>(row: T): Omit<T
 // PUT ile gelen ek listesini saklanacak hâle getirir: içeriği olan ek olduğu gibi, `{ name, ref }` olarak gelen
 // (değişmemiş) ek kayıttaki `ref`. ekten alınır. Bulunamayan bir ref (kayıt bu arada değişti) null döndürür.
 export function resolveAttachmentUpdate(
-  incoming: { name: string; data: string; ref?: number }[],
+  incoming: { name: string; data: string; ref?: number; role?: AttachmentRole }[],
   stored: unknown,
 ): StoredAttachment[] | null {
   const current = Array.isArray(stored) ? (stored as StoredAttachment[]) : [];
   const resolved: StoredAttachment[] = [];
   for (const item of incoming) {
     if (item.data) {
-      resolved.push({ name: item.name, data: item.data });
+      resolved.push({ name: item.name, data: item.data, ...roleOf(item) });
       continue;
     }
     const kept = item.ref === undefined ? undefined : current[item.ref];
     if (!kept) return null;
-    resolved.push({ name: kept.name, data: kept.data });
+    resolved.push({ name: kept.name, data: kept.data, ...roleOf(item) });
   }
   return resolved;
 }

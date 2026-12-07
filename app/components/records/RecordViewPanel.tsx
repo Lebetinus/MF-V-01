@@ -57,7 +57,7 @@ export function RecordViewPanel({ language, record: x, canEdit, inline, onClose,
             <b>{tx(language, "Belgeler", "Documents", "Belge")}</b>
             <div className="noteAttachments">
               {(x.attachments ?? []).map((doc, i) => (
-                <button type="button" key={`${doc.name}-${i}`} className="noteAttachmentChip" onClick={() => void downloadDoc(doc, i)} title={doc.name}>📎 <span>{doc.name}</span></button>
+                <button type="button" key={`${doc.name}-${i}`} className="noteAttachmentChip" onClick={() => void downloadDoc(doc, i)} title={doc.name}>{doc.role === "detail" ? "▦" : "📎"} <span>{doc.role === "detail" ? `${tx(language, "Gider detayı", "Expense details", "Hûrguliyên mesrefê")}: ` : ""}{doc.name}</span></button>
               ))}
               {tableRows > 0 && (
                 <button type="button" className="noteAttachmentChip" onClick={onOpenTable}>▦ <span>{tx(language, "Gider detayı", "Expense details", "Hûrguliyên mesrefê")} ({tableRows})</span></button>

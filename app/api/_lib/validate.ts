@@ -72,9 +72,12 @@ const attachmentDataSchema = z
   .max(MAX_ATTACHMENT_BASE64_LENGTH, "Dosya çok büyük (en fazla ~6MB)")
   .refine((v) => v.startsWith("data:"), "Geçersiz dosya verisi")
   .refine((v) => !ACTIVE_CONTENT_MIME.test(/^data:([^;,]*)/i.exec(v)?.[1] ?? ""), "Bu dosya türü güvenlik nedeniyle eklenemez (SVG/HTML/XML/JS)");
+// role "detail": gider detay dosyası; yoksa sıradan belge.
+const attachmentRoleSchema = z.enum(["detail"]).optional();
 const attachmentSchema = z.object({
   name: z.string().max(255),
   data: attachmentDataSchema,
+  role: attachmentRoleSchema,
 });
 // Düzenlemede ek ya yeni içerikle (`data`) ya da kayıtta zaten duran bir eke
 // sırasıyla (`ref`, `data` boş) gelir: liste yanıtları içeriği göndermediği
@@ -84,6 +87,7 @@ const attachmentUpdateSchema = z
     name: z.string().max(255),
     data: z.string().optional().default(""),
     ref: z.number().int().min(0).max(MAX_ATTACHMENTS - 1).optional(),
+    role: attachmentRoleSchema,
   })
   .superRefine((value, ctx) => {
     if (!value.data && value.ref !== undefined) return;

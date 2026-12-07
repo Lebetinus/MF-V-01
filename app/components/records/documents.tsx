@@ -78,7 +78,7 @@ export function DocCell({ language, recordId, docs, tableRows, onOpenDetail }: {
               {docs.map((d, i) => (
                 <li key={`${d.name}-${i}`}>
                   <button type="button" className="docItem" title={tx(language, "Açmak için tıklayın", "Click to open", "Ji bo vekirinê bitikîne")} onClick={() => void openDoc(d, i)}>
-                    📄 {d.name}
+                    {d.role === "detail" ? `▦ ${tx(language, "Detay", "Details", "Hûrgulî")}: ` : "📄 "}{d.name}
                     <small> · {Math.max(1, Math.round((d.size ?? (d.data.length * 3) / 4) / 1024))} KB</small>
                   </button>
                 </li>

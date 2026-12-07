@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { ConfirmModal } from "../shared";
 import { noWorkspaceLabel, workspaceKeyOf, workspaceOptions } from "../KasaManage";
@@ -10,7 +10,7 @@ import { loadRecordAttachment, openAttachment } from "../../lib/attachments";
 import { money, normalizeRecord } from "../../lib/finance";
 import type { CashAccountSummary, FinanceNote, KasaSection, Kind, Language, NoteRelation, NoteStatus, RecordAttachment, RecordItem } from "../../lib/types";
 import { notify } from "../../lib/notify";
-import { DETAIL_MAX_CELL, DETAIL_MAX_COLS, DETAIL_MAX_ROWS, DetailTableEditor, parseClipboardTable } from "./detailTable";
+import { DetailTableEditor } from "./detailTable";
 import { SuggestInput, TagsInput } from "./inputs";
 import { ExcelAttachmentModal } from "./documents";
 
@@ -99,10 +99,7 @@ export function RecordModal({
     setFinanceNoteRelation(nextKind);
     setForm((f) => ({ ...f, kind: nextKind }));
   }
-  // "Gider Detaylarını Görüntüle" bölümü kayıt penceresi her açıldığında
-  // kapalı başlar (detay kayıtlıysa bile); açılınca tablonun tamamı görünür.
-  const [detailTrimmed, setDetailTrimmed] = useState(false);
-  const [detailPasteHint, setDetailPasteHint] = useState("");
+  // Eskiden yapıştırılmış detay tablosu (yalnız eski kayıtlarda) kayıt penceresi her açıldığında kapalı başlar.
   const [excelView, setExcelView] = useState<{ name: string; data: string } | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const previous = (field: "source" | "person" | "project") => [
@@ -122,7 +119,7 @@ export function RecordModal({
   const MAX_ATTACHMENTS = 5;
   // Dosya okunurken (FileReader eşzamansız) Kaydet'e basılırsa belge kayda girmiyordu: okuma bitene kadar Kaydet bekletilir.
   const [readingFiles, setReadingFiles] = useState(0);
-  function pickAttachments(files: FileList | null) {
+  function pickAttachments(files: FileList | null, role?: "detail") {
     if (!files || !files.length) return;
     const room = MAX_ATTACHMENTS - (form.attachments?.length ?? 0);
     if (room <= 0) {
@@ -161,7 +158,7 @@ export function RecordModal({
       reader.onload = () => {
         setForm((f) => ({
           ...f,
-          attachments: [...(f.attachments ?? []), { name: file.name, data: String(reader.result) }],
+          attachments: [...(f.attachments ?? []), { name: file.name, data: String(reader.result), ...(role ? { role } : {}) }],
         }));
         setReadingFiles((n) => Math.max(0, n - 1));
       };
@@ -201,40 +198,12 @@ export function RecordModal({
       link.remove();
     }
   }
-  const detailBodyRef = useRef<HTMLDivElement>(null);
-  // "Yapıştır" butonu: panodaki tabloyu okur. Tarayıcı pano okumaya izin
-  // vermezse (izin istemi reddedildi / desteklenmiyor) kullanıcıya Ctrl+V'yi
-  // önerir ve alanı odaklar — Ctrl+V her zaman çalışır (aşağıdaki onPaste).
-  async function pasteDetailFromClipboard() {
-    try {
-      const text = await navigator.clipboard.readText();
-      if (text.trim()) {
-        pasteDetailTable(text);
-        return;
-      }
-      setDetailPasteHint(tx(language, "Panoda yapıştırılacak bir tablo yok. Excel veya Google Sheets'ten hücreleri kopyalayıp tekrar deneyin.", "There is no table on the clipboard. Copy cells from Excel or Google Sheets and try again.", "Di panoyê de tablo tune. Şaneyan ji Excel an Google Sheets kopî bike û dîsa biceribîne."));
-    } catch {
-      // Tarayıcı/uygulama panoyu doğrudan okutmuyorsa: kutuya odaklan ve
-      // kullanıcıdan Ctrl+V'ye basmasını iste (kutu Ctrl+V'yi doğrudan işler).
-      detailBodyRef.current?.focus();
-      setDetailPasteHint(tx(language, "Şimdi klavyeden Ctrl+V tuşlarına basın — kopyaladığınız tablo yapıştırılacak.", "Now press Ctrl+V on your keyboard — the copied table will be pasted.", "Niha Ctrl+V bitikîne — tabloya kopîkirî dê bê bi cih kirin."));
-    }
-  }
-  function pasteDetailTable(text: string) {
-    const raw = parseClipboardTable(text);
-    if (!raw.length) return;
-    const parsed = raw
-      .slice(0, DETAIL_MAX_ROWS)
-      .map((r) => r.slice(0, DETAIL_MAX_COLS).map((c) => c.slice(0, DETAIL_MAX_CELL)));
-    // Sunucunun kabul ettiği sınırlara göre kırpıldıysa kullanıcıya haber ver
-    // (sessizce veri kaybı olmasın).
-    setDetailTrimmed(
-      raw.length > DETAIL_MAX_ROWS ||
-        raw.some((r) => r.length > DETAIL_MAX_COLS || r.some((c) => c.length > DETAIL_MAX_CELL)),
-    );
-    setDetailPasteHint("");
-    setForm((f) => ({ ...f, detailTable: parsed, detailTableLayout: { cols: [], rows: [], colAlign: [], cellAlign: {} } }));
-  }
+  // Gider detay dosyaları (role "detail") kendi bölümünde, öteki dosyalar "Belgeler"de listelenir; ikisi de aynı
+  // eklerde saklanır (kayıt başına en fazla 5). Gelir kaydında bölüm yalnız detay dosyası varsa görünür.
+  const indexedDocs = (form.attachments ?? []).map((att, index) => ({ att, index }));
+  const detailDocs = indexedDocs.filter((d) => d.att.role === "detail");
+  const showDetailFiles = kind === "expense" || detailDocs.length > 0 || (form.detailTable?.length ?? 0) > 0;
+  const plainDocs = showDetailFiles ? indexedDocs.filter((d) => d.att.role !== "detail") : indexedDocs;
   function commitSave() {
     if (financeNote.trim()) {
       onCreateNote({
@@ -495,7 +464,7 @@ export function RecordModal({
             <div className="rfDrop">
               <b aria-hidden="true">⇪</b>
               <span>{tx(language, "Dosyayı sürükleyip bırakın veya ", "Drag a file here or ", "Pelê bikişîne vir an ")}<u>{tx(language, "bilgisayardan seçin", "browse", "hilbijêre")}</u></span>
-              <small>{tx(language, "Excel, Office, PDF · en fazla 5 dosya · her biri 6 MB", "Excel, Office, PDF · up to 5 files · 6 MB each", "Excel, Office, PDF · heta 5 pel · her yek 6 MB")}</small>
+              <small>{tx(language, "Excel, Office, PDF · gider detaylarıyla birlikte en fazla 5 dosya · her biri 6 MB", "Excel, Office, PDF · up to 5 files including expense details · 6 MB each", "Excel, Office, PDF · heta 5 pel · her yek 6 MB")}</small>
               <input
                 type="file"
                 multiple
@@ -507,9 +476,9 @@ export function RecordModal({
                 }}
               />
             </div>
-            {(form.attachments?.length ?? 0) > 0 && (
+            {plainDocs.length > 0 && (
               <ul className="attachmentList">
-                {form.attachments!.map((att, index) => (
+                {plainDocs.map(({ att, index }) => (
                   <li key={`${att.name}-${index}`}>
                     <small className="attachmentFieldName">{att.name}</small>
                     {/\.(xlsx|xlsm)$/i.test(att.name) && (
@@ -537,66 +506,73 @@ export function RecordModal({
             )}
           </label>
           {excelView && createPortal(<ExcelAttachmentModal language={language} attachment={excelView} onClose={() => setExcelView(null)} />, document.body)}
-          {kind === "expense" && (
-            <details
-              className="wide detailTableBox"
-              open={detailOpen}
-              onToggle={(e) => setDetailOpen(e.currentTarget.open)}
-              onPaste={(e) => {
-                // Hücre içindeki yapıştırma kendi işleyicisinde ele alınır (tek
-                // değer normal yapıştırılır, çok hücreli blok hücreden itibaren
-                // yerleşir); hücre dışında Ctrl+V tüm tabloyu yapıştırır.
-                if ((e.target as HTMLElement).tagName === "TEXTAREA") return;
-                e.preventDefault();
-                pasteDetailTable(e.clipboardData.getData("text/plain"));
-              }}
-            >
-              <summary>
-                {tx(language, "Gider Detaylarını Görüntüle", "View Expense Details", "Hûrguliyên Mesrefê Nîşan Bide")}
-                {(form.detailTable?.length ?? 0) > 0 && (
-                  <em>
-                    {form.detailTable!.length} {tx(language, "satır", "rows", "rêz")}
-                  </em>
-                )}
-              </summary>
-              <div
-                className="detailTableBody"
-                ref={detailBodyRef}
-                tabIndex={0}
-              >
-                {detailTrimmed && (
-                  <small className="detailTrimNote">
-                    {tx(
-                      language,
-                      `Tablo çok büyük olduğu için ilk ${DETAIL_MAX_ROWS} satır, ${DETAIL_MAX_COLS} sütun ve hücre başına ${DETAIL_MAX_CELL} karakter alındı.`,
-                      `The table was too large, so only the first ${DETAIL_MAX_ROWS} rows, ${DETAIL_MAX_COLS} columns and ${DETAIL_MAX_CELL} characters per cell were kept.`,
-                      `Tablo pir mezin bû, tenê ${DETAIL_MAX_ROWS} rêzên pêşîn, ${DETAIL_MAX_COLS} stûn û ${DETAIL_MAX_CELL} tîpên her şaneyê hatin girtin.`,
-                    )}
-                  </small>
-                )}
-                <DetailTableEditor
-                  language={language}
-                  table={form.detailTable ?? []}
-                  layout={form.detailTableLayout ?? { cols: [], rows: [] }}
-                  onChange={(table, layout) => setForm((f) => ({ ...f, detailTable: table, detailTableLayout: layout }))}
-                />
-                <div className="detailActions">
-                  <button type="button" className="light compact" onClick={pasteDetailFromClipboard}>
-                    ⎘ {tx(language, "Yapıştır (Ctrl+V)", "Paste (Ctrl+V)", "Bi cih bike (Ctrl+V)")}
-                  </button>
-                  {detailPasteHint && <small className="detailTrimNote">{detailPasteHint}</small>}
-                  {(form.detailTable?.length ?? 0) > 0 && (
-                    <button
-                      type="button"
-                      className="light compact"
-                      onClick={() => setForm((f) => ({ ...f, detailTable: [], detailTableLayout: { cols: [], rows: [], colAlign: [], cellAlign: {} } }))}
-                    >
-                      {tx(language, "Detayı Temizle", "Clear Details", "Hûrguliyan Paqij Bike")}
-                    </button>
-                  )}
-                </div>
+          {showDetailFiles && (
+            <div className="wide detailFilesBox">
+              <div className="detailFilesHead">
+                <b>▦ {tx(language, "Gider Detayları", "Expense Details", "Hûrguliyên Mesrefê")}</b>
+                <small>{tx(language, "Gider detaylarını Excel ya da başka bir dosya olarak ekleyin. Dosya olduğu gibi saklanır; kontrol etmek isteyen açar ya da indirir.", "Add the expense details as an Excel or any other file. The file is kept as it is; anyone checking can open or download it.", "Hûrguliyên mesrefê wekî pelê Excel an pelekî din zêde bikin. Pel wekî xwe tê parastin.")}</small>
               </div>
-            </details>
+              <div className="rfDrop">
+                <b aria-hidden="true">＋</b>
+                <span>{tx(language, "Gider detaylarını ekle: dosyayı sürükleyip bırakın veya ", "Add expense details: drag a file here or ", "Hûrguliyan zêde bike: pelê bikişîne vir an ")}<u>{tx(language, "bilgisayardan seçin", "browse", "hilbijêre")}</u></span>
+                <small>{tx(language, "Excel, PDF, Word, resim… · her biri 6 MB", "Excel, PDF, Word, images… · 6 MB each", "Excel, PDF, Word, wêne… · her yek 6 MB")}</small>
+                <input
+                  type="file"
+                  multiple
+                  aria-label={tx(language, "Gider detaylarını ekle", "Add expense details", "Hûrguliyên mesrefê zêde bike")}
+                  disabled={(form.attachments?.length ?? 0) >= MAX_ATTACHMENTS}
+                  onChange={(e) => {
+                    pickAttachments(e.target.files, "detail");
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              {detailDocs.length > 0 && (
+                <ul className="attachmentList">
+                  {detailDocs.map(({ att, index }) => (
+                    <li key={`${att.name}-${index}`}>
+                      <small className="attachmentFieldName">{att.name}</small>
+                      {/\.(xlsx|xlsm)$/i.test(att.name) && (
+                        <button type="button" className="light compact" onClick={() => void showExcelAttachment(att, index)}>
+                          ▦ {tx(language, "Aç", "Open", "Veke")}
+                        </button>
+                      )}
+                      <button type="button" className="light compact" onClick={() => void downloadAttachment(att, index)}>
+                        ⇩ {tx(language, "İndir", "Download", "Daxîne")}
+                      </button>
+                      <button type="button" className="light compact" onClick={() => removeAttachment(index)}>
+                        {tx(language, "Kaldır", "Remove", "Rake")}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {(form.detailTable?.length ?? 0) > 0 && (
+                <details className="detailTableBox" open={detailOpen} onToggle={(e) => setDetailOpen(e.currentTarget.open)}>
+                  <summary>
+                    {tx(language, "Önceden yapıştırılmış detay tablosu", "Previously pasted detail table", "Tabloya hûrguliyan a berê")}
+                    <em>{form.detailTable!.length} {tx(language, "satır", "rows", "rêz")}</em>
+                  </summary>
+                  <div className="detailTableBody">
+                    <DetailTableEditor
+                      language={language}
+                      table={form.detailTable ?? []}
+                      layout={form.detailTableLayout ?? { cols: [], rows: [] }}
+                      onChange={(table, layout) => setForm((f) => ({ ...f, detailTable: table, detailTableLayout: layout }))}
+                    />
+                    <div className="detailActions">
+                      <button
+                        type="button"
+                        className="light compact"
+                        onClick={() => setForm((f) => ({ ...f, detailTable: [], detailTableLayout: { cols: [], rows: [], colAlign: [], cellAlign: {} } }))}
+                      >
+                        {tx(language, "Tabloyu kaldır", "Remove the table", "Tabloyê rake")}
+                      </button>
+                    </div>
+                  </div>
+                </details>
+              )}
+            </div>
           )}
           <div className="wide notesRow">
             <label>
