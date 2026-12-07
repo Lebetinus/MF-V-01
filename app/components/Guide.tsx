@@ -265,14 +265,14 @@ export function Guide({ language }: { language: Language }) {
     },
     {
       id: "expenseDetail",
-      title: tx(language, "Gider Detay Tablosu", "Expense Detail Table", "Tabloya Hûrguliyên Mesrefê"),
+      title: tx(language, "Gider Detayları", "Expense Details", "Hûrguliyên Mesrefê"),
       body: (
         <p>
           {tx(
             language,
-            "Gider kaydında \"Gider Detaylarını Görüntüle\" bölümüne Excel veya Google Sheets'ten kopyaladığınız tabloyu Ctrl+V (ya da \"⎘ Yapıştır\") ile yapıştırabilirsiniz. Hücreleri düzenleyebilir, satır/sütun başlığına sağ tıklayıp ekleyip silebilir, başlık kenarlarından genişlik/yükseklik ayarlayabilir ve hücre hizalamasını (sola/ortaya/sağa, üste/ortaya/alta) araç çubuğundan seçebilirsiniz. Kayıttan sonra satırdaki \"Detay\" düğmesi tabloyu genişletilebilir bir pencerede gösterir; tablo panoya kopyalanabilir veya Excel'e aktarılabilir.",
-            "In an expense record you can paste a table copied from Excel or Google Sheets into \"View Expense Details\" with Ctrl+V (or \"⎘ Paste\"). You can edit cells, right-click a row/column header to insert or delete, drag header edges to change width/height, and choose cell alignment (left/center/right, top/middle/bottom) from the toolbar. After saving, the row's \"Detail\" button shows the table in an expandable window; it can be copied to the clipboard or exported to Excel.",
-            "Di qeydeke mesrefê de hûn dikarin tabloya ji Excel an Google Sheets hatiye kopîkirin di beşa \"Hûrguliyên Mesrefê Nîşan Bide\" de bi Ctrl+V (an \"⎘ Bi cih bike\") bi cih bikin. Hûn dikarin şaneyan biguherînin, bi tikandina rastê ya li ser sernavê rêz/stûnê zêde bikin û jê bibin, bi kişandina kêleka sernavê firehî/bilindî ayar bikin û rastkirina şaneyê ji darika amûran hilbijêrin. Piştî tomarkirinê bişkoka \"Hûrgulî\" tabloyê di paceyeke fireh dibe de nîşan dide; dikare ji panoyê re were kopîkirin an ji Excelê re were derxistin.",
+            "Gider kaydında \"Gider Detayları\" bölümünden detay listesini Excel ya da başka bir dosya (PDF, Word, resim…) olarak ekleyebilirsiniz. Dosya biçimi değişmeden olduğu gibi saklanır. Kontrol etmek isteyen kayıttaki ya da listedeki belgeye tıklar: .xlsx dosyaları önizlemede açılır, öteki dosyalar açılır ya da indirilir. Detay dosyaları belgelerle birlikte kayıt başına en fazla 5 dosya, her biri 6 MB olabilir. Eskiden yapıştırılmış detay tabloları görünmeye devam eder.",
+            "In an expense record, \"Expense Details\" lets you add the detail list as an Excel or any other file (PDF, Word, image…). The file is kept exactly as it is. Anyone checking clicks the document on the record or in the list: .xlsx files open in a preview, other files open or download. Together with documents a record holds up to 5 files of 6 MB each. Previously pasted detail tables still show.",
+            "Di qeydeke mesrefê de, ji beşa \"Hûrguliyên Mesrefê\" hûn dikarin lîsteya hûrguliyan wekî pelê Excel an pelekî din zêde bikin. Pel wekî xwe tê parastin; yê ku kontrol dike vedike an dadixe.",
           )}
         </p>
       ),

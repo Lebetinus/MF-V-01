@@ -367,6 +367,40 @@ test("prepared reports: a user only sees and edits reports of kasas they can acc
   assert.equal(forOtherKasa.status, 403, "cannot file a report under someone else's kasa");
 });
 
+test("attachments: an expense-detail file keeps its role through create, list and an edit by ref", async () => {
+  const xlsx = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${Buffer.from("PK detail file").toString("base64")}`;
+  const pdf = `data:application/pdf;base64,${Buffer.from("%PDF-1.4 receipt").toString("base64")}`;
+  const created = await call("POST", "/api/records", {
+    cookie: adminCookie,
+    body: {
+      kind: "expense", date: "2026-02-01", source: `${RUN_TAG}_detailFile`, amount: 10, currency: "USD", cashAccount: `${RUN_TAG}_kasa`,
+      attachments: [{ name: "fis.pdf", data: pdf }, { name: "detay.xlsx", data: xlsx, role: "detail" }],
+    },
+  });
+  assert.equal(created.status, 201);
+  const record = created.json.record;
+  createdRecordIds.push(record.id);
+  const bad = await call("POST", "/api/records", {
+    cookie: adminCookie,
+    body: { kind: "expense", date: "2026-02-01", source: `${RUN_TAG}_badRole`, amount: 1, currency: "USD", cashAccount: `${RUN_TAG}_kasa`, attachments: [{ name: "x.xlsx", data: xlsx, role: "other" }] },
+  });
+  assert.equal(bad.status, 400, "unknown roles are refused");
+
+  const listed = (await call("GET", "/api/records", { cookie: adminCookie })).json.records.find((r) => r.id === record.id);
+  assert.deepEqual(listed.attachments.map((a) => [a.name, a.role ?? null, a.data]), [["fis.pdf", null, ""], ["detay.xlsx", "detail", ""]]);
+
+  // Edit by ref: the receipt is dropped, the detail file kept, a second detail file added.
+  const edit = await call("PUT", `/api/records/${record.id}`, {
+    cookie: adminCookie,
+    body: { attachments: [{ name: "detay.xlsx", ref: 1, role: "detail" }, { name: "ek.csv", data: "data:text/csv;base64,YSxiCg==", role: "detail" }] },
+  });
+  assert.equal(edit.status, 200);
+  const after = (await call("GET", "/api/records", { cookie: adminCookie })).json.records.find((r) => r.id === record.id);
+  assert.deepEqual(after.attachments.map((a) => [a.name, a.role ?? null]), [["detay.xlsx", "detail"], ["ek.csv", "detail"]]);
+  const file = await call("GET", `/api/records/${record.id}/attachments/0`, { cookie: adminCookie });
+  assert.equal(file.json.attachment.data, xlsx, "the detail file comes back byte for byte");
+});
+
 test("attachments: lists carry only names and sizes; contents load per file and survive an edit by ref", async () => {
   const pdf = `data:application/pdf;base64,${Buffer.from("%PDF-1.4 api test").toString("base64")}`;
   const pdf2 = `data:application/pdf;base64,${Buffer.from("%PDF-1.4 second").toString("base64")}`;
