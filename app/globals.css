@@ -3118,7 +3118,9 @@ body.noSelectDragging { user-select: none; }
 /* MF-V-01 1.0.8 - responsive desktop and zoom support */
 html, body, #__next { min-width: 0; }
 body { overflow-x: hidden; }
-main { min-width: 0; overflow-x: hidden; }
+/* clip: yatay taşmayı keser ama main'i kaydırma kabı yapmaz (hidden yapıyordu); böylece içerideki
+   position: sticky öğeler (kayıt detay paneli, ayarlar menüsü…) sayfa kaydırılınca pencereye yapışır. */
+main { min-width: 0; overflow-x: hidden; overflow-x: clip; }
 .sidebar { overflow-x: hidden; }
 .sidebarToggle {
   position: absolute;
@@ -5272,3 +5274,11 @@ small.amountOrig { display: block; font-size: 10.5px; font-weight: 500; color: v
 .detailFilesHead small { color: var(--muted); font-size: 12px; }
 .detailFilesBox .rfDrop { background: #fff; }
 .detailFilesBox .detailTableBox { margin: 0; }
+
+/* Kayıt listesinin yanındaki detay paneli: uzun listede aşağıdaki satıra tıklayınca panel pencerenin üstünde kalır
+   (sayfayla birlikte kayar); panelden uzun içerik kendi içinde kaydırılır. Dar ekranda panel listenin altına iner. */
+@media (min-width: 1181px) {
+  .latestRecords > .recordViewInline,
+  .latestRecords > .latestNotesEmpty { position: sticky; top: 12px; }
+  .latestRecords > .recordViewInline { max-height: calc(100vh - 24px); }
+}
