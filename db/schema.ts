@@ -123,6 +123,8 @@ export const records = pgTable("records", {
   kind: text("kind").notNull(),
   date: text("date").notNull(),
   source: text("source").notNull().default(""),
+  // Konu: ana başlığın altındaki kısa konu (tabloda Ana Başlık'tan sonraki sütun).
+  subject: text("subject").notNull().default(""),
   detail: text("detail").notNull().default(""),
   note: text("note").notNull().default(""),
   person: text("person").notNull().default(""),

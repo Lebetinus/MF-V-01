@@ -7,9 +7,9 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 // (bkz. columnOrder/columnWidths in Records()). Tek bir liste hem sütun
 // kimliklerini hem de varsayılan genişliklerini taşır; sırası
 // DEFAULT_COLUMN_ORDER'ın başlangıç durumudur.
-export type ColumnId = "date" | "title" | "workspace" | "documents" | "detail" | "messages" | "person" | "amount" | "location" | "tags" | "debt" | "action";
+export type ColumnId = "date" | "title" | "subject" | "workspace" | "documents" | "detail" | "messages" | "person" | "amount" | "location" | "tags" | "debt" | "action";
 // Ana görünüm: Tarih, Kasa Adı, Çalışma Alanı, Kişi, Belgeler, Miktar, Etiket, İşlem. Detay/Not, Mesajlar ve Kasa Yeri ana tabloda yok.
-const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "workspace", "person", "documents", "amount", "tags", "debt", "action"];
+const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "subject", "workspace", "person", "documents", "amount", "tags", "debt", "action"];
 // Detay/Not ve Mesajlar öntanımlı olarak en dar iki sütun — uzun metin
 // satıra sığmayınca satırı büyütmek yerine tek satırda "..." ile kesilir
 // (bkz. renderCell'deki .cellDetailText ve .messagesCellText), böylece
@@ -19,6 +19,7 @@ const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "workspace", "person"
 const DEFAULT_COLUMN_WIDTHS: Record<ColumnId, number> = {
   date: 100,
   title: 170,
+  subject: 140,
   workspace: 130,
   documents: 90,
   detail: 110,
@@ -55,6 +56,12 @@ export function useColumnLayout() {
         if (Array.isArray(parsed.order)) {
           const valid = parsed.order.filter((id): id is ColumnId => (DEFAULT_COLUMN_ORDER as string[]).includes(id));
           const missing = DEFAULT_COLUMN_ORDER.filter((id) => !valid.includes(id));
+          // Yeni "Konu" sütunu, kayıtlı sıralarda Ana Başlık'ın hemen arkasına konur.
+          if ((missing as string[]).includes("subject")) {
+            const at = valid.indexOf("title");
+            valid.splice(at < 0 ? valid.length : at + 1, 0, "subject");
+            missing.splice(missing.indexOf("subject"), 1);
+          }
           const merged = [...valid, ...missing];
           // Yeni "Borç" simge sütunu, kayıtlı sıralarda Etiket ile İşlem arasına konur.
           if ((missing as string[]).includes("debt")) {

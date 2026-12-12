@@ -73,6 +73,7 @@ export function RecordModal({
         kind,
         date: new Date().toISOString().slice(0, 10),
         source: "",
+        subject: "",
         detail: "",
         note: "",
         person: "",
@@ -102,11 +103,11 @@ export function RecordModal({
   // Eskiden yapıştırılmış detay tablosu (yalnız eski kayıtlarda) kayıt penceresi her açıldığında kapalı başlar.
   const [excelView, setExcelView] = useState<{ name: string; data: string } | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  const previous = (field: "source" | "person" | "project") => [
+  const previous = (field: "source" | "person" | "project" | "subject") => [
     ...new Set(
       records
         .filter((x) => field !== "source" || x.kind === kind)
-        .map((x) => x[field])
+        .map((x) => x[field] ?? "")
         .filter(Boolean),
     ),
   ];
@@ -291,6 +292,15 @@ export function RecordModal({
             />
           </label>
 );
+  const rfSubject = (          <label>
+            {tx(language, "Konu", "Subject", "Mijar")}
+            <SuggestInput
+              value={form.subject ?? ""}
+              onChange={(v) => setForm({ ...form, subject: v })}
+              options={previous("subject")}
+            />
+          </label>
+);
   const rfPerson = (          <label>
             {tx(language, "Kişi", "Person", "Kes")}
             <SuggestInput
@@ -417,6 +427,7 @@ export function RecordModal({
           {rfDate}
           {sec(tx(language, "NE İÇİN", "WHAT FOR", "BI ÇI"))}
           {rfSource}
+          {rfSubject}
           {rfPerson}
           {rfUnit}
           {rfDetail}

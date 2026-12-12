@@ -161,7 +161,7 @@ function CreateCommentModal({
   const matches = records
     .filter((r) => {
       if (!q) return true;
-      const hay = [r.source, r.cashAccount, r.person, r.project, ...(r.tags ?? []), String(r.amount), r.date].join(" ").toLocaleLowerCase("tr-TR");
+      const hay = [r.source, r.subject ?? "", r.cashAccount, r.person, r.project, ...(r.tags ?? []), String(r.amount), r.date].join(" ").toLocaleLowerCase("tr-TR");
       return hay.includes(q);
     })
     .slice(0, 40);

@@ -78,6 +78,7 @@ export const POST = withErrorHandling(async (request: Request) => {
         amount: payload.amount,
         currency: payload.currency,
         project: payload.project,
+        subject: payload.subject,
         tags: payload.tags,
         link: payload.link,
         cashAccount: payload.cashAccount || fallbackKasaNameFor(payload.kind),

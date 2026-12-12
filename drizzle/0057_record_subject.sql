@@ -1,0 +1,1 @@
+ALTER TABLE "records" ADD COLUMN "subject" text DEFAULT '' NOT NULL;
