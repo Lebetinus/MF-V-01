@@ -16,6 +16,7 @@ import { Notes } from "./components/Notes";
 import { DebtDetail } from "./components/DebtDetail";
 import { Analysis, type AnalysisTab } from "./components/Analysis";
 import { AreaDetails } from "./components/AreaDetails";
+import { RecentMovements } from "./components/RecentMovements";
 import { Comments } from "./components/Comments";
 import { Users } from "./components/Users";
 import { Settings } from "./components/Settings";
@@ -362,6 +363,8 @@ export default function Home() {
     if (pageId === "guide") return true;
     // Borç Detay: kasalar arası borçlar Gider/Kasa kayıtlarından türetilir; bu sayfalardan birine izni olan görebilir.
     // Analiz: kasa/gelir/gider kayıtlarından türetilir; bu sayfalardan birine izni olan görebilir.
+    // Son Hareketler: kasaların gelir/gider kayıtlarının birleşik listesi; bu sayfalardan birine izni olan görebilir.
+    if (pageId === "movements") return profile.permissions.includes("income") || profile.permissions.includes("expense") || profile.permissions.includes("cash");
     if (pageId === "areaDetails") return profile.permissions.includes("income") || profile.permissions.includes("expense") || profile.permissions.includes("cash");
     if (pageId === "analysis") return profile.permissions.includes("income") || profile.permissions.includes("expense") || profile.permissions.includes("cash");
     if (pageId === "debts") return profile.permissions.includes("expense") || profile.permissions.includes("cash");
@@ -811,7 +814,7 @@ export default function Home() {
           {(() => {
             // Lacivert Prestij: menü Yönetim / Operasyon / Belgeler / Sistem gruplarına ayrılır.
             const groups: { key: string; label: string; ids: string[] }[] = [
-              { key: "management", label: tx(language, "Yönetim", "Management", "Rêvebirin"), ids: ["dashboard", "analysis", "cash", "areaDetails"] },
+              { key: "management", label: tx(language, "Yönetim", "Management", "Rêvebirin"), ids: ["dashboard", "analysis", "cash", "movements", "areaDetails"] },
               { key: "operations", label: tx(language, "Operasyon", "Operations", "Operasyon"), ids: ["income", "expense", "debts"] },
               { key: "documents", label: tx(language, "Belgeler", "Documents", "Belge"), ids: ["reportBuilder", "notes", "comments", "activity", "archive"] },
               { key: "system", label: tx(language, "Sistem", "System", "Pergal"), ids: ["settings", "guide"] },
@@ -1077,6 +1080,17 @@ export default function Home() {
               tab={reportTab}
               onTabChange={setReportTab}
               onDataChanged={() => { refreshRecords(); refreshCashAccounts(); refreshSections(); }}
+            />
+          )}
+          {page === "movements" && (
+            <RecentMovements
+              language={language}
+              records={contextRecords}
+              cashAccounts={contextCashAccounts}
+              // "Kullanıcı gözüyle gör" salt okunurdur; düzenleme yalnız o türün iznine sahip olana açılır.
+              canEditKind={(k) => !viewAs && (profile.isAdmin || profile.permissions.includes(k))}
+              onEdit={(item) => setModal({ kind: item.kind, item })}
+              onCommentsRead={refreshUnreadCommentsCount}
             />
           )}
           {page === "areaDetails" && (

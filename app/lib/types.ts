@@ -15,6 +15,7 @@ export type Page =
   | "debts"
   | "analysis"
   | "areaDetails"
+  | "movements"
   | "comments"
   | "archive"
   | "activity"

@@ -5282,3 +5282,26 @@ small.amountOrig { display: block; font-size: 10.5px; font-weight: 500; color: v
   .latestRecords > .latestNotesEmpty { position: sticky; top: 12px; }
   .latestRecords > .recordViewInline { max-height: calc(100vh - 24px); }
 }
+
+/* Son Hareketler: tüm kasaların gelir/gider kayıtları tek tabloda (bkz. RecentMovements.tsx). */
+.recentPeriods { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.recentPeriods button { border: 1px solid #dfe5ee; background: #fff; color: #3c4a5c; border-radius: 999px; padding: 6px 13px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.recentPeriods button:hover { border-color: #b9c6d8; }
+.recentPeriods button.active { background: #1f3a5f; border-color: #1f3a5f; color: #fff; }
+.recentFilters .recentSearch { flex: 1 1 200px; }
+.recentFilters .recentSearch input { width: 100%; }
+.recentSummary { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+.recentSummary b { color: #1d2735; }
+.recentSummary .positive b { color: #0b5d34; }
+.recentSummary .negative b { color: #8b1e3f; }
+.recentTable table { width: 100%; min-width: 760px; table-layout: fixed; }
+.recentTable th, .recentTable td { overflow: hidden; text-overflow: ellipsis; }
+.recentTable tbody tr { cursor: pointer; }
+.recentTable tbody tr.selected td { background: #eef3fb; }
+.recentTable td { white-space: nowrap; }
+.recentTable td .cellDetailText, .recentTable td .cellTitle { max-width: 100%; }
+.recentKasa { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #2a5f9e; vertical-align: middle; }
+.recentKind { display: inline-block; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 800; }
+.recentKind.income { background: #dff5ed; color: #0b5d34; }
+.recentKind.expense { background: #fbe9ee; color: #8b1e3f; }
+.recentMore { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; color: var(--muted); }

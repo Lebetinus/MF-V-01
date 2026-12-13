@@ -86,6 +86,30 @@ export function Guide({ language }: { language: Language }) {
       ),
     },
     {
+      id: "movements",
+      title: tx(language, "Son Hareketler", "Latest Activity", "Çalakiyên Dawî"),
+      body: (
+        <>
+          <p>
+            {tx(
+              language,
+              "Son Hareketler sayfası, görebildiğiniz bütün kasalardaki gelir ve gider kayıtlarını tek bir tabloda, en yeni kayıt en üstte olacak şekilde gösterir. Kasalara tek tek girmeden son işlemleri buradan izleyebilirsiniz.",
+              "The Latest Activity page lists income and expense records from every cash account you can see in one table, newest first, so you can follow recent transactions without opening each kasa.",
+              "Rûpela Çalakiyên Dawî tomarên dahat û mesrefê yên hemû qaseyên ku tu dibînî di yek tabloyê de nîşan dide, ya herî nû li jor.",
+            )}
+          </p>
+          <p>
+            {tx(
+              language,
+              "Üstteki düğmelerle tarih aralığı seçilir (Bugün, Son 7 gün, Son 30 gün, Bu ay, Geçen ay, Tümü ya da istediğiniz iki tarih). Kasa, tür (gelir/gider), para birimi ve arama ile liste daraltılabilir. \"Son eklenen önce\" sıralaması, işlem tarihi eski olsa bile sisteme en son girilen kayıtları üste getirir. Bir satıra tıklayınca kaydın içeriği sağda açılır.",
+              "Use the buttons at the top to pick a date range (Today, Last 7 days, Last 30 days, This month, Last month, All, or two dates of your choice). Narrow the list by cash account, type, currency or search. \"Most recently added first\" puts the latest entered records on top even if their date is older. Click a row to see the record on the right.",
+              "Bi bişkokên jorîn navbera tarîxê hilbijêre. Bi qase, cure, dirav û lêgerînê lîsteyê teng bike. Li rêzekê bitikîne da ku tomar li rastê vebe.",
+            )}
+          </p>
+        </>
+      ),
+    },
+    {
       id: "debts",
       title: tx(language, "Borç", "Debts", "Deyn"),
       body: (

@@ -26,6 +26,11 @@ export const nav: { id: Page; label: Record<Language, string>; icon: string }[] 
     icon: "▣",
   },
   {
+    id: "movements",
+    label: { tr: "Son Hareketler", en: "Latest Activity", ku: "Çalakiyên Dawî" },
+    icon: "⇅",
+  },
+  {
     id: "areaDetails",
     label: { tr: "Kasa-Gelir-Gider Detayları", en: "Cash-Income-Expense Details", ku: "Hûrguliyên Qase-Dahat-Mesref" },
     icon: "◫",
