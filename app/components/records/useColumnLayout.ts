@@ -8,8 +8,8 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 // kimliklerini hem de varsayılan genişliklerini taşır; sırası
 // DEFAULT_COLUMN_ORDER'ın başlangıç durumudur.
 export type ColumnId = "date" | "title" | "workspace" | "documents" | "detail" | "messages" | "person" | "amount" | "location" | "tags" | "debt" | "action";
-// Ana görünüm: Tarih, Ana Başlık, Detay/Not, Çalışma Alanı, Kişi, Belgeler, Miktar, Etiket, İşlem. Mesajlar ve Kasa Yeri ana
-// tabloda yok. Konu tabloda gösterilmez (kayıt detay panelinde ve Excel'de var); yerini Detay/Not aldı.
+// Ana görünüm: Tarih, Ana Başlık, Detay, Çalışma Alanı, Kişi, Belgeler, Miktar, Etiket, İşlem. Mesajlar ve Kasa Yeri ana
+// tabloda yok. Konu tabloda gösterilmez (kayıt detay panelinde ve Excel'de var); yerini Detay aldı (not tabloda gösterilmez).
 const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "detail", "workspace", "person", "documents", "amount", "tags", "debt", "action"];
 // Detay/Not ve Mesajlar öntanımlı olarak en dar iki sütun — uzun metin
 // satıra sığmayınca satırı büyütmek yerine tek satırda "..." ile kesilir

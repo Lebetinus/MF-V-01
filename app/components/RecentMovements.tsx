@@ -235,7 +235,7 @@ export function RecentMovements({
           <input
             type="search"
             value={search}
-            placeholder={tx(language, "Başlık, konu, kişi, not…", "Title, subject, person, note…", "Sernav, mijar, kes, nîşe…")}
+            placeholder={tx(language, "Başlık, konu, kişi, detay…", "Title, subject, person, note…", "Sernav, mijar, kes, nîşe…")}
             onChange={(e) => { setSearch(e.target.value); resetLimit(); }}
           />
         </label>
@@ -276,7 +276,7 @@ export function RecentMovements({
                   <th>{tx(language, "Ana Başlık", "Main Category", "Sernavê Sereke")}</th>
                   <th>{tx(language, "Konu", "Subject", "Mijar")}</th>
                   <th>{tx(language, "Kişi", "Person", "Kes")}</th>
-                  <th>{tx(language, "Detay / Not", "Detail / Note", "Hûragahî / Nîşe")}</th>
+                  <th>{tx(language, "Detay", "Detail", "Hûragahî")}</th>
                   <th className="amount">{tx(language, "Miktar", "Amount", "Meblağ")}</th>
                 </tr>
               </thead>
@@ -314,7 +314,7 @@ export function RecentMovements({
                     </td>
                     <td><span className="cellDetailText" title={x.subject ?? ""}>{localizeData(x.subject ?? "", language)}</span></td>
                     <td>{x.person ? <PersonChip name={x.person}>{localizeData(x.person, language)}</PersonChip> : null}</td>
-                    <td><span className="cellDetailText" title={x.detail || x.note}>{localizeData(x.detail || x.note, language)}</span></td>
+                    <td><span className="cellDetailText" title={x.detail}>{localizeData(x.detail, language)}</span></td>
                     <td className="amount">
                       <span className={x.kind === "income" ? "amountIncome" : "amountExpense"}>
                         {x.kind === "expense" ? "−" : "+"}

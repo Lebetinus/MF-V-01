@@ -92,7 +92,7 @@ export function columnLabel(id: ColumnId, language: Language): string {
     case "documents":
       return tx(language, "Belgeler", "Documents", "Belge");
     case "detail":
-      return tx(language, "Detay / Not", "Detail / Note", "Hûragahî / Nîşe");
+      return tx(language, "Detay", "Detail", "Hûragahî");
     case "messages":
       return tx(language, "Mesajlar", "Messages", "Peyam");
     case "person":
@@ -170,16 +170,12 @@ export function renderCell(
         </>
       );
     case "detail":
-      return (
-        <>
-          <span className="cellDetailText" title={localizeData(x.detail || x.note, language)}>
-            {localizeData(x.detail || x.note, language)}
-          </span>
-          <small className="subNote" title={x.detail ? localizeData(x.note, language) : undefined}>
-            {x.detail && localizeData(x.note, language)}
-          </small>
-        </>
-      );
+      // Yalnız detay: not uzun olabildiği için tabloda gösterilmez (kayıt panelinde okunur).
+      return x.detail ? (
+        <span className="cellDetailText" title={localizeData(x.detail, language)}>
+          {localizeData(x.detail, language)}
+        </span>
+      ) : null;
     case "workspace": {
       const account = cashAccounts.find((a) => a.name === x.cashAccount);
       const label = account
