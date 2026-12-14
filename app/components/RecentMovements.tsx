@@ -11,7 +11,7 @@ import { combineByCurrency, date, money, moneyBreakdown } from "../lib/finance";
 import { isDebtLeg } from "../lib/debts";
 import type { CashAccountSummary, Kind, Language, RecordItem } from "../lib/types";
 
-// Son Hareketler: kullanıcının görebildiği tüm kasalardaki gelir ve gider kayıtları tek bir tabloda, en yeni önce.
+// Tüm Kasa Hareketleri: kullanıcının görebildiği tüm kasalardaki gelir ve gider kayıtları tek bir tabloda, en yeni önce.
 // Kasalara tek tek girmeden son işlemleri izlemek içindir. Veri zaten yetkiye göre süzülmüş gelir (bkz. /api/records);
 // burada ek yetki mantığı yoktur, yalnızca süzme ve sıralama yapılır.
 
@@ -152,7 +152,7 @@ export function RecentMovements({
     <div className="panel recentMovements">
       <div className="toolbar">
         <Title
-          title={tx(language, "Son Hareketler", "Latest Activity", "Çalakiyên Dawî")}
+          title={tx(language, "Tüm Kasa Hareketleri", "All Cash Movements", "Hemû Tevgerên Qaseyan")}
           inline
           sub={tx(
             language,

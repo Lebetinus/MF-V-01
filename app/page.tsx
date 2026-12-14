@@ -363,7 +363,7 @@ export default function Home() {
     if (pageId === "guide") return true;
     // Borç Detay: kasalar arası borçlar Gider/Kasa kayıtlarından türetilir; bu sayfalardan birine izni olan görebilir.
     // Analiz: kasa/gelir/gider kayıtlarından türetilir; bu sayfalardan birine izni olan görebilir.
-    // Son Hareketler: kasaların gelir/gider kayıtlarının birleşik listesi; bu sayfalardan birine izni olan görebilir.
+    // Tüm Kasa Hareketleri: kasaların gelir/gider kayıtlarının birleşik listesi; bu sayfalardan birine izni olan görebilir.
     if (pageId === "movements") return profile.permissions.includes("income") || profile.permissions.includes("expense") || profile.permissions.includes("cash");
     if (pageId === "areaDetails") return profile.permissions.includes("income") || profile.permissions.includes("expense") || profile.permissions.includes("cash");
     if (pageId === "analysis") return profile.permissions.includes("income") || profile.permissions.includes("expense") || profile.permissions.includes("cash");

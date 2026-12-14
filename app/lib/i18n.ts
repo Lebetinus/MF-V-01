@@ -27,7 +27,7 @@ export const nav: { id: Page; label: Record<Language, string>; icon: string }[] 
   },
   {
     id: "movements",
-    label: { tr: "Son Hareketler", en: "Latest Activity", ku: "Çalakiyên Dawî" },
+    label: { tr: "Tüm Kasa Hareketleri", en: "All Cash Movements", ku: "Hemû Tevgerên Qaseyan" },
     icon: "⇅",
   },
   {

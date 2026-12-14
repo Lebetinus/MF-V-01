@@ -87,15 +87,15 @@ export function Guide({ language }: { language: Language }) {
     },
     {
       id: "movements",
-      title: tx(language, "Son Hareketler", "Latest Activity", "Çalakiyên Dawî"),
+      title: tx(language, "Tüm Kasa Hareketleri", "All Cash Movements", "Hemû Tevgerên Qaseyan"),
       body: (
         <>
           <p>
             {tx(
               language,
-              "Son Hareketler sayfası, görebildiğiniz bütün kasalardaki gelir ve gider kayıtlarını tek bir tabloda, en yeni kayıt en üstte olacak şekilde gösterir. Kasalara tek tek girmeden son işlemleri buradan izleyebilirsiniz.",
-              "The Latest Activity page lists income and expense records from every cash account you can see in one table, newest first, so you can follow recent transactions without opening each kasa.",
-              "Rûpela Çalakiyên Dawî tomarên dahat û mesrefê yên hemû qaseyên ku tu dibînî di yek tabloyê de nîşan dide, ya herî nû li jor.",
+              "Tüm Kasa Hareketleri sayfası, görebildiğiniz bütün kasalardaki gelir ve gider kayıtlarını tek bir tabloda, en yeni kayıt en üstte olacak şekilde gösterir. Kasalara tek tek girmeden son işlemleri buradan izleyebilirsiniz.",
+              "The All Cash Movements page lists income and expense records from every cash account you can see in one table, newest first, so you can follow recent transactions without opening each kasa.",
+              "Rûpela Hemû Tevgerên Qaseyan tomarên dahat û mesrefê yên hemû qaseyên ku tu dibînî di yek tabloyê de nîşan dide, ya herî nû li jor.",
             )}
           </p>
           <p>
