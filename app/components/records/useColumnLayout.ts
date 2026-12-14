@@ -7,9 +7,10 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 // (bkz. columnOrder/columnWidths in Records()). Tek bir liste hem sütun
 // kimliklerini hem de varsayılan genişliklerini taşır; sırası
 // DEFAULT_COLUMN_ORDER'ın başlangıç durumudur.
-export type ColumnId = "date" | "title" | "subject" | "workspace" | "documents" | "detail" | "messages" | "person" | "amount" | "location" | "tags" | "debt" | "action";
-// Ana görünüm: Tarih, Kasa Adı, Çalışma Alanı, Kişi, Belgeler, Miktar, Etiket, İşlem. Detay/Not, Mesajlar ve Kasa Yeri ana tabloda yok.
-const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "subject", "workspace", "person", "documents", "amount", "tags", "debt", "action"];
+export type ColumnId = "date" | "title" | "workspace" | "documents" | "detail" | "messages" | "person" | "amount" | "location" | "tags" | "debt" | "action";
+// Ana görünüm: Tarih, Ana Başlık, Detay/Not, Çalışma Alanı, Kişi, Belgeler, Miktar, Etiket, İşlem. Mesajlar ve Kasa Yeri ana
+// tabloda yok. Konu tabloda gösterilmez (kayıt detay panelinde ve Excel'de var); yerini Detay/Not aldı.
+const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "detail", "workspace", "person", "documents", "amount", "tags", "debt", "action"];
 // Detay/Not ve Mesajlar öntanımlı olarak en dar iki sütun — uzun metin
 // satıra sığmayınca satırı büyütmek yerine tek satırda "..." ile kesilir
 // (bkz. renderCell'deki .cellDetailText ve .messagesCellText), böylece
@@ -19,10 +20,9 @@ const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "subject", "workspace
 const DEFAULT_COLUMN_WIDTHS: Record<ColumnId, number> = {
   date: 100,
   title: 170,
-  subject: 140,
   workspace: 130,
   documents: 90,
-  detail: 110,
+  detail: 160,
   messages: 110,
   person: 80,
   amount: 110,
@@ -52,15 +52,21 @@ export function useColumnLayout() {
     try {
       const saved = localStorage.getItem(COLUMNS_STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved) as { order?: string[]; widths?: Partial<Record<ColumnId, number>> };
+        const parsed = JSON.parse(saved) as { order?: string[]; widths?: Partial<Record<string, number>> };
         if (Array.isArray(parsed.order)) {
-          const valid = parsed.order.filter((id): id is ColumnId => (DEFAULT_COLUMN_ORDER as string[]).includes(id));
+          // Kaldırılan "Konu" sütunu kayıtlı sıralarda yerini (ve genişliğini) Detay/Not'a bırakır.
+          const savedOrder = parsed.order.includes("detail") ? parsed.order : parsed.order.map((id) => (id === "subject" ? "detail" : id));
+          // Gizliyken kaydedilmiş dar Detay genişliği (110) yeni varsayılanı ezmesin.
+          if (!parsed.order.includes("detail") && parsed.widths) {
+            parsed.widths.detail = Math.max(parsed.widths.subject ?? 0, DEFAULT_COLUMN_WIDTHS.detail);
+          }
+          const valid = savedOrder.filter((id): id is ColumnId => (DEFAULT_COLUMN_ORDER as string[]).includes(id));
           const missing = DEFAULT_COLUMN_ORDER.filter((id) => !valid.includes(id));
-          // Yeni "Konu" sütunu, kayıtlı sıralarda Ana Başlık'ın hemen arkasına konur.
-          if ((missing as string[]).includes("subject")) {
+          // Kayıtlı sırada hiç yoksa Detay/Not, Ana Başlık'ın hemen arkasına konur.
+          if ((missing as string[]).includes("detail")) {
             const at = valid.indexOf("title");
-            valid.splice(at < 0 ? valid.length : at + 1, 0, "subject");
-            missing.splice(missing.indexOf("subject"), 1);
+            valid.splice(at < 0 ? valid.length : at + 1, 0, "detail");
+            missing.splice(missing.indexOf("detail"), 1);
           }
           const merged = [...valid, ...missing];
           // Yeni "Borç" simge sütunu, kayıtlı sıralarda Etiket ile İşlem arasına konur.
@@ -72,7 +78,12 @@ export function useColumnLayout() {
             setColumnOrder(without);
           } else setColumnOrder(merged);
         }
-        if (parsed.widths) setColumnWidths((w) => ({ ...w, ...parsed.widths }));
+        if (parsed.widths) {
+          const widths = Object.fromEntries(
+            Object.entries(parsed.widths).filter(([id, v]) => id in DEFAULT_COLUMN_WIDTHS && typeof v === "number"),
+          ) as Partial<Record<ColumnId, number>>;
+          setColumnWidths((w) => ({ ...w, ...widths }));
+        }
       }
     } catch {
       // Corrupt/unavailable storage — defaults stay in place.

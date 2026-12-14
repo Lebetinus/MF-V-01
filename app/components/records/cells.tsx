@@ -85,8 +85,6 @@ export function columnLabel(id: ColumnId, language: Language): string {
       return tx(language, "Tarih", "Date", "Tarîx");
     case "title":
       return tx(language, "Ana Başlık", "Main Category", "Sernavê Sereke");
-    case "subject":
-      return tx(language, "Konu", "Subject", "Mijar");
     case "workspace":
       return tx(language, "Çalışma Alanı", "Workspace", "Qada Xebatê");
     case "debt":
@@ -171,12 +169,6 @@ export function renderCell(
           )}
         </>
       );
-    case "subject":
-      return x.subject ? (
-        <span className="cellDetailText" title={localizeData(x.subject, language)}>
-          {localizeData(x.subject, language)}
-        </span>
-      ) : null;
     case "detail":
       return (
         <>
