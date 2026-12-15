@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Title, DeleteConfirmModal } from "./shared";
+import { Title, ConfirmModal, DeleteConfirmModal } from "./shared";
 import { debtPairs, isStatExcluded, kasaDebtByCurrency, kasaDebtStatus } from "../lib/debts";
 import { DebtModal, type DebtModalMode } from "./DebtModal";
 import { DebtMarkModal } from "./DebtMarkModal";
@@ -67,6 +67,7 @@ export function Records({
   loading = false,
   isSuperAdmin = false,
   onGoUpload,
+  homeSignal = 0,
 }: {
   language: Language;
   // Sayfa: "cash" = Kasa Kontrol Merkezi (tüm gelir/gider kayıtları kasalarına göre), "income"/"expense" = Gelir/Gider.
@@ -97,6 +98,8 @@ export function Records({
   loading?: boolean;
   isSuperAdmin?: boolean;
   onGoUpload?: () => void;
+  // Değişince açık kasadan çıkılıp kasa panosuna dönülür (menüden Kasa Kontrol Merkezi'ne basılınca).
+  homeSignal?: number;
 }) {
   // Kasa Kontrol Merkezi sayfası mı (sayfa kimliği; kayıt türü değil — kayıtlar yalnız gelir/giderdir).
   const kasaPage = kind === "cash";
@@ -111,6 +114,8 @@ export function Records({
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const [excelMenuOpen, setExcelMenuOpen] = useState(false);
   const importFileRef = useRef<HTMLInputElement>(null);
+  // Excel'den içe aktarmada mevcut kayıtlarla aynı görünen satırlar için onay penceresi; yanıt resolve ile içe aktarmaya döner.
+  const [importConfirm, setImportConfirm] = useState<{ message: string; resolve: (ok: boolean) => void } | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   // Kasa kartı özet balonu: kartın üzerine binip tıklamayı engellemesin diye sayfa akışına göre kartın altında (yer yoksa üstünde) sabit konumlanır.
@@ -180,6 +185,18 @@ export function Records({
     setWsKind(kind);
     setActiveIeWs(null);
     setActiveWs(null);
+  }
+  // Kasa panosuna dönüş ("← Tüm kasalar" düğmesi ve menüdeki Kasa Kontrol Merkezi).
+  function backToBoard() {
+    setSource("Tümü");
+    setActiveKasa("");
+    setActiveWs(null);
+    setSelectedIds(new Set());
+  }
+  const [homeSignalSeen, setHomeSignalSeen] = useState(homeSignal);
+  if (homeSignalSeen !== homeSignal) {
+    setHomeSignalSeen(homeSignal);
+    backToBoard();
   }
   const filters = useRecordFilters();
   const { filtersOpen, setFiltersOpen, filterFrom, filterTo, filterSource, filterPerson, filterProject, filterTag, activeFilterCount } = filters;
@@ -291,7 +308,14 @@ export function Records({
   // Excel'den kayıt ekleme yalnız Gelir/Gider sayfalarındadır (Kasa Kontrol Merkezi'nde kasalar "Yeni Kasa" ile açılır).
   function importExcel(file?: File) {
     if (kasaPage) return;
-    return importRecordsExcel(file, { language, kind, source, records, onImport });
+    return importRecordsExcel(file, {
+      language,
+      kind,
+      source,
+      records,
+      onImport,
+      confirmImport: (message) => new Promise<boolean>((resolve) => setImportConfirm({ message, resolve })),
+    });
   }
   // Tablo çizimi records/cells.tsx'te (renderRecordsTable); burada Records'un durumu bağlam olarak verilir.
   function renderRecordsTable(tableRows: RecordItem[]) {
@@ -376,7 +400,7 @@ export function Records({
   };
   const detailKasa = detailMode ? cashWorkspaces.flatMap((w) => w.allKasas.map((k) => ({ k, w }))).find((x) => x.k.name === source) : undefined;
   // Bu kasanın borç alan olarak kalan borcu ("Borç öde" düğmesi) ve "Borç durumu" kutusu (borç veren / alan olarak).
-  // Bu rakamlar Gelir/Gider kutularına girmez.
+  // Verilen borç gidere, geri alınan gelire dahildir (bkz. lib/debts.ts).
   const kasaDebt = kasaSplitActive ? kasaDebtByCurrency(allRecords, source) : {};
   const debtStatus = kasaSplitActive ? kasaDebtStatus(allRecords, source) : { lender: null, borrower: null };
   // Bu kasanın sistem dışı kasalardan / projelerden açık alacağı var mı ("Tahsil et" düğmesi).
@@ -615,7 +639,7 @@ export function Records({
       )}
       {detailMode && (
         <div className="kbDetailHead">
-          <button type="button" className="kbBack" onClick={() => { setSource("Tümü"); setActiveKasa(""); setActiveWs(null); setSelectedIds(new Set()); }}>
+          <button type="button" className="kbBack" onClick={backToBoard}>
             ← {tx(language, "Tüm kasalar", "All cash accounts", "Hemû qase")}
           </button>
           <div className="kbDetailTitle">
@@ -656,7 +680,7 @@ export function Records({
             {debtStatus.lender && (
               <div className="debtStatusSide">
                 <b>{tx(language, "Borç veren olarak", "As lender", "Wek deyndêr")}</b>
-                <small>{tx(language, "Gelir/Gider toplamlarına girmez; yalnız bakiyeyi etkiler.", "Not part of the income/expense totals; affects the balance only.", "Nakeve giştiya dahat/mesrefê; tenê bandorê li bakiyeyê dike.")}</small>
+                <small>{tx(language, "Verilen borç gidere, geri alınan tahsilat gelire dahildir.", "Lent money counts as an expense, collections as income.", "Deynê hatî dayîn di mesrefê de, yê hatî standin di dahatê de tê hesibandin.")}</small>
                 <dl>
                   <dt>{tx(language, "Verilen borç", "Lent", "Deynê hatî dayîn")}</dt>
                   <dd>{moneyBreakdown(debtStatus.lender.given)}</dd>
@@ -1044,6 +1068,22 @@ export function Records({
             setDetailViewTarget,
           })}
       </div>
+      )}
+      {importConfirm && (
+        <ConfirmModal
+          language={language}
+          title={tx(language, "Aynı görünen kayıtlar var", "Some rows look like duplicates", "Qeydên wekhev hene")}
+          message={importConfirm.message}
+          confirmLabel={tx(language, "Evet, içe aktar", "Yes, import", "Erê, têxe")}
+          onClose={() => {
+            importConfirm.resolve(false);
+            setImportConfirm(null);
+          }}
+          onConfirm={() => {
+            importConfirm.resolve(true);
+            setImportConfirm(null);
+          }}
+        />
       )}
       {deleteTarget && (
         <DeleteConfirmModal

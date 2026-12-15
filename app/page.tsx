@@ -59,6 +59,16 @@ export default function Home() {
     setAnalysisFocus((f) => ({ tab, period, nonce: f.nonce + 1 }));
     goPage("analysis");
   }
+  // Menüden Kasa Kontrol Merkezi'ne her basışta artar: bir kasanın içindeyken de kasa panosuna dönülür
+  // (sayfa kimliği aynı kaldığı için goPage tek başına bir şey değiştirmez).
+  const [kasaHomeSignal, setKasaHomeSignal] = useState(0);
+  function openFromMenu(next: Page) {
+    if (next === "cash") {
+      setKasaHomeSignal((n) => n + 1);
+      if (page === "cash") window.scrollTo({ top: 0 });
+    }
+    goPage(next);
+  }
   function goPage(next: Page) {
     if (next === page) return;
     setPageHistory((h) => [...h.slice(-29), page]);
@@ -835,7 +845,7 @@ export default function Home() {
                       <button
                         className={page === n.id ? "active" : ""}
                         aria-current={page === n.id ? "page" : undefined}
-                        onClick={() => goPage(n.id)}
+                        onClick={() => openFromMenu(n.id)}
                       >
                         <i>{n.icon}</i>
                         <span>{n.label[language]}</span>
@@ -1038,6 +1048,7 @@ export default function Home() {
             <Records
               language={language}
               kind={page as RecordsView}
+              homeSignal={kasaHomeSignal}
               // Kasa Kontrol Merkezi tüm gelir/gider kayıtlarını kasalarına göre gösterir; Gelir/Gider sayfaları yalnız kendi türünü.
               records={page === "cash" ? contextRecords : contextRecords.filter((x) => x.kind === page)}
               allRecords={contextRecords}

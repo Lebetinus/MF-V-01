@@ -62,9 +62,8 @@ export function Dashboard({
   profileName?: string;
   onTransfersChanged?: () => void;
 }) {
-  // Borç: borç veren kasanın verdiği borç (lent) ve geri aldığı tahsilat (collected) kasa bakiyesine girer ama
-  // gelir/gider/net toplamlarına ve analize girmez; borç alan kasanın alınan borcu (gelir) ve geri ödemesi (gider) girer.
-  // Kasa aktarımları da öyle: iki tarafı (gönderende gider, alanda gelir) bakiyeye girer, gelir/gider/net/analiz toplamlarına girmez.
+  // Borç kayıtlarının tümü gelir/gider/net toplamlarına girer; yalnız döviz bozdurma kayıtları girmez (bkz. lib/debts.ts).
+  // Kasa aktarımları da girmez: iki tarafı (gönderende gider, alanda gelir) bakiyeye girer, gelir/gider/net/analiz toplamlarına girmez.
   const isTransferLeg = makeIsTransferLeg(cashTransfers);
   const incomeRows = records.filter((x) => x.kind === "income" && !isStatExcluded(x) && !isTransferLeg(x));
   const expenseRows = records.filter((x) => x.kind === "expense" && !isStatExcluded(x) && !isTransferLeg(x));
@@ -295,7 +294,7 @@ export function Dashboard({
                 <tbody>
                   {visibleKasas.map((name) => {
                     const rows = records.filter((x) => kasaOf(x) === name);
-                    // Borç veren tarafın borç kayıtları (lent/collected) bu gelir/gider/net sütunlarına girmez.
+                    // Döviz bozdurma kayıtları bu gelir/gider/net sütunlarına girmez.
                     const statRows = rows.filter((x) => !isStatExcluded(x));
                     const inc = combineByCurrency([{ rows: statRows.filter((x) => x.kind === "income") }]);
                     const exp = combineByCurrency([{ rows: statRows.filter((x) => x.kind === "expense") }]);
