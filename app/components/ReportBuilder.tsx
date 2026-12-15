@@ -5,10 +5,11 @@ import { downloadWorkbook, newWorkbook } from "../lib/excel";
 import { Title, DeleteConfirmModal, PersonChip } from "./shared";
 import { TableTools } from "./TableTools";
 import { tx, localizeData } from "../lib/i18n";
-import { date, money, moneyBreakdown, total } from "../lib/finance";
+import { date, excelMoneyFormat, moneyBreakdown, total } from "../lib/finance";
 import type { CashAccountSummary, KasaSection, Language, PreparedReport, Profile, RecordItem, ReportLine } from "../lib/types";
 import { ReportFiles } from "./ReportFiles";
 import { ConsolidatePanel } from "./ConsolidatePanel";
+import { AmountInput, Money, MoneyList } from "./Money";
 
 // Rapor satırları kendi para birimiyle (USD, SYP, EUR...) tutulur; toplamlar para birimi başına ayrı hesaplanır.
 type Totals = Record<string, number>;
@@ -24,7 +25,6 @@ function diffBy(a: Totals, b: Totals): Totals {
   return t;
 }
 const isNegative = (t: Totals) => Object.values(t).some((v) => v < 0);
-const excelMoneyFormat = (currency: string) => (currency === "USD" ? "$ #,##0.00;[Red]-$ #,##0.00" : `"${currency}" #,##0.00;[Red]-"${currency}" #,##0.00`);
 
 export function ReportBuilder({
   language,
@@ -106,9 +106,9 @@ export function ReportBuilder({
             <article key={report.id} className={`monthlyDocument ${open ? "open" : ""}`}>
               <button className="monthlyDocumentSummary" onClick={() => setOpenId(open ? null : report.id)}>
                 <span><b>{report.title}</b><small>{date(report.date, language)} · {report.presentedTo || tx(language, "Belirtilmedi", "Not specified", "Nehatiye diyarkirin")}</small></span>
-                <strong className="typeIncome">{moneyBreakdown(totalIncome)}</strong>
-                <strong className="typeExpense">{moneyBreakdown(totalExpense)}</strong>
-                <strong>{moneyBreakdown(totalResult)}</strong>
+                <strong className="typeIncome"><MoneyList by={totalIncome} /></strong>
+                <strong className="typeExpense"><MoneyList by={totalExpense} /></strong>
+                <strong><MoneyList by={totalResult} /></strong>
                 <i>{open ? "⌃" : "⌄"}</i>
               </button>
               {open && (
@@ -118,17 +118,17 @@ export function ReportBuilder({
                     <span>{report.cashAccount ? `${report.cashAccount} · ` : ""}{date(report.date, language)}{report.presentedTo ? ` · ${report.presentedTo}` : ""}</span>
                   </header>
                   <div className="reportResultCards">
-                    <div><small>{tx(language, "Toplam Gelir", "Total Income", "Dahata Giştî")}</small><b className="typeIncome">{moneyBreakdown(totalIncome)}</b></div>
-                    <div><small>{tx(language, "Toplam Gider", "Total Expense", "Mesrefa Giştî")}</small><b className="typeExpense">{moneyBreakdown(totalExpense)}</b></div>
-                    <div><small>{tx(language, "Sonuç", "Result", "Encam")}</small><b>{moneyBreakdown(totalResult)}</b></div>
+                    <div><small>{tx(language, "Toplam Gelir", "Total Income", "Dahata Giştî")}</small><b className="typeIncome"><MoneyList by={totalIncome} /></b></div>
+                    <div><small>{tx(language, "Toplam Gider", "Total Expense", "Mesrefa Giştî")}</small><b className="typeExpense"><MoneyList by={totalExpense} /></b></div>
+                    <div><small>{tx(language, "Sonuç", "Result", "Encam")}</small><b><MoneyList by={totalResult} /></b></div>
                   </div>
                   {report.detail && <p className="reportBuilderDetail">{report.detail}</p>}
                   <TemplateTable title={tx(language, "Gelir", "Income", "Dahat")} kind="income" lines={report.income} total={totalIncome} language={language} />
                   <TemplateTable title={tx(language, "Gider", "Expense", "Mesref")} kind="expense" lines={report.expense} total={totalExpense} language={language} />
                   <div className="templateTotals">
-                    <div><b>{tx(language, "Toplam Gelir", "Total Income", "Dahata Giştî")}</b><strong>{moneyBreakdown(totalIncome)}</strong></div>
-                    <div><b>{tx(language, "Toplam Gider", "Total Expense", "Mesrefa Giştî")}</b><strong>{moneyBreakdown(totalExpense)}</strong></div>
-                    <div className={isNegative(totalResult) ? "debt" : ""}><b>{tx(language, "Sonuç", "Result", "Encam")}</b><strong>{moneyBreakdown(totalResult)}</strong></div>
+                    <div><b>{tx(language, "Toplam Gelir", "Total Income", "Dahata Giştî")}</b><strong><MoneyList by={totalIncome} /></strong></div>
+                    <div><b>{tx(language, "Toplam Gider", "Total Expense", "Mesrefa Giştî")}</b><strong><MoneyList by={totalExpense} /></strong></div>
+                    <div className={isNegative(totalResult) ? "debt" : ""}><b>{tx(language, "Sonuç", "Result", "Encam")}</b><strong><MoneyList by={totalResult} /></strong></div>
                   </div>
                   <div className="reportSignatureRow">
                     <div><small>{tx(language, "Hazırlayan", "Prepared by", "Amade kir")}</small><b>{profile.name}</b></div>
@@ -346,7 +346,7 @@ function ReportBuilderModal({
                   <header>
                     <b>{p.title}</b>
                     <span className="rbCount">{p.ids.size + (p.tone === "out" ? manualExpenses.length : 0)} {tx(language, "seçili", "selected", "hilbijartî")}</span>
-                    <strong className={p.tone === "in" ? "typeIncome" : "typeExpense"}>{moneyBreakdown(p.sum)}</strong>
+                    <strong className={p.tone === "in" ? "typeIncome" : "typeExpense"}><MoneyList by={p.sum} /></strong>
                   </header>
                   <div className="rbTools">
                     <label className="rbAll"><input type="checkbox" checked={allOn} onChange={(e) => setMany(p.setter, visibleIds, e.target.checked)} /> {tx(language, `Görünenlerin tümü (${visibleIds.length})`, `All visible (${visibleIds.length})`, `Hemû yên xuya (${visibleIds.length})`)}</label>
@@ -356,7 +356,7 @@ function ReportBuilderModal({
                       <label key={item.id} className={`rbRow${p.ids.has(item.id) ? " on" : ""}`}>
                         <input type="checkbox" checked={p.ids.has(item.id)} onChange={() => p.toggle(item.id)} />
                         <span className="rbInfo"><b>{item.source || "—"}</b><small>{date(item.date, language)}{item.cashAccount ? ` · ${localizeData(item.cashAccount, language)}` : ""}{item.person ? ` · ${item.person}` : ""}</small></span>
-                        <em className={p.tone === "in" ? "typeIncome" : "typeExpense"}>{money(item.amount, item.currency)}</em>
+                        <em className={p.tone === "in" ? "typeIncome" : "typeExpense"}><Money v={item.amount} c={item.currency} /></em>
                       </label>
                     ))}
                     {!p.list.length && <div className="reportBuilderPickerEmpty">{tx(language, "Bu filtreye uyan kayıt yok.", "No records match this filter.", "Qeyda li gorî fîlterê tune.")}</div>}
@@ -366,7 +366,7 @@ function ReportBuilderModal({
                       {manualExpenses.map((line, index) => (
                         <div key={`manual-${index}`} className="reportBuilderPickerRow reportBuilderManualRow">
                           <span className="reportBuilderPickerInfo"><b>{line.title}</b><small>{date(line.date, language)}{line.detail ? ` · ${line.detail}` : ""}</small></span>
-                          <span className="typeExpense">{money(line.amount, lineCurrency(line))}</span>
+                          <span className="typeExpense"><Money v={line.amount} c={lineCurrency(line)} /></span>
                           <button type="button" aria-label={tx(language, "Satırı sil", "Remove row", "Rêzê jêbibe")} onClick={() => setManualExpenses((current) => current.filter((_, i) => i !== index))}>×</button>
                         </div>
                       ))}
@@ -376,7 +376,7 @@ function ReportBuilderModal({
                           <input aria-label="Gider" placeholder={tx(language, "Gider", "Expense", "Mesref")} value={meTitle} onChange={(e) => setMeTitle(e.target.value)} />
                           <input aria-label="Detay" placeholder={tx(language, "Detay", "Detail", "Hûragahî")} value={meDetail} onChange={(e) => setMeDetail(e.target.value)} />
                           <input aria-label="Not" placeholder={tx(language, "Not", "Note", "Nîşe")} value={meNote} onChange={(e) => setMeNote(e.target.value)} />
-                          <input aria-label="Miktar" type="number" min="0" step="any" placeholder={tx(language, "Miktar", "Amount", "Meblağ")} value={meAmount || ""} onChange={(e) => setMeAmount(Number(e.target.value))} />
+                          <AmountInput aria-label="Miktar" placeholder={tx(language, "Miktar", "Amount", "Meblağ")} value={meAmount || ""} onValue={(v) => setMeAmount(Number(v))} />
                           <select aria-label="Para birimi" value={meCurrency} onChange={(e) => setMeCurrency(e.target.value)}>{["USD", "SYP", "IQD", "TRY", "EUR"].map((c) => <option key={c}>{c}</option>)}</select>
                           <div className="reportBuilderManualFormActions">
                             <button type="button" className="light" onClick={() => setAddingManualExpense(false)}>{tx(language, "Vazgeç", "Cancel", "Betal")}</button>
@@ -393,9 +393,9 @@ function ReportBuilderModal({
             })}
           </div>
           <div className="wide reportResultCards reportBuilderResult">
-            <div><small>{tx(language, "Toplam Gelir", "Total Income", "Dahata Giştî")}</small><b className="typeIncome">{moneyBreakdown(totalIncome)}</b></div>
-            <div><small>{tx(language, "Toplam Gider", "Total Expense", "Mesrefa Giştî")}</small><b className="typeExpense">{moneyBreakdown(totalExpense)}</b></div>
-            <div><small>{tx(language, "Sonuç", "Result", "Encam")}</small><b>{moneyBreakdown(diffBy(totalIncome, totalExpense))}</b></div>
+            <div><small>{tx(language, "Toplam Gelir", "Total Income", "Dahata Giştî")}</small><b className="typeIncome"><MoneyList by={totalIncome} /></b></div>
+            <div><small>{tx(language, "Toplam Gider", "Total Expense", "Mesrefa Giştî")}</small><b className="typeExpense"><MoneyList by={totalExpense} /></b></div>
+            <div><small>{tx(language, "Sonuç", "Result", "Encam")}</small><b><MoneyList by={diffBy(totalIncome, totalExpense)} /></b></div>
           </div>
           <label className="wide">
             {tx(language, "Rapor İmzası", "Report Signature", "Îmzeya Raporê")}
@@ -527,7 +527,7 @@ async function downloadPreparedReport(report: PreparedReport, language: Language
 function TemplateTable({ title, kind, lines, total, language }: { title: string; kind: "income" | "expense"; lines: ReportLine[]; total: Totals; language: Language }) {
   return <section className="templateSection">
     <h3>{title}</h3>
-    <TableTools id="report-template" language={language} className="templateTableScroll"><table><thead><tr><th>{tx(language, "Tarih", "Date", "Dîrok")}</th><th>{kind === "income" ? tx(language, "Gelir", "Income", "Dahat") : tx(language, "Gider", "Expense", "Mesref")}</th><th>{tx(language, "Detay", "Detail", "Hûrgulî")}</th><th>{tx(language, "Not", "Note", "Nîşe")}</th><th>{tx(language, "Miktar", "Amount", "Meblağ")}</th></tr></thead><tbody>{lines.map((line, index) => <tr key={`${line.title}-${index}`}><td>{date(line.date, language)}</td><td>{localizeData(line.title, language)}</td><td>{localizeData(line.detail || "", language)}</td><td>{localizeData(line.note || "", language)}</td><td className="amount">{money(line.amount, lineCurrency(line))}</td></tr>)}{!lines.length && <tr><td colSpan={5}>—</td></tr>}<tr className="templateSubtotal"><td colSpan={3}></td><td>{kind === "income" ? tx(language, "Toplam Gelir", "Total Income", "Dahata Giştî") : tx(language, "Toplam Gider", "Total Expense", "Mesrefa Giştî")}</td><td className="amount">{moneyBreakdown(total)}</td></tr></tbody></table></TableTools>
+    <TableTools id="report-template" language={language} className="templateTableScroll"><table><thead><tr><th>{tx(language, "Tarih", "Date", "Dîrok")}</th><th>{kind === "income" ? tx(language, "Gelir", "Income", "Dahat") : tx(language, "Gider", "Expense", "Mesref")}</th><th>{tx(language, "Detay", "Detail", "Hûrgulî")}</th><th>{tx(language, "Not", "Note", "Nîşe")}</th><th>{tx(language, "Miktar", "Amount", "Meblağ")}</th></tr></thead><tbody>{lines.map((line, index) => <tr key={`${line.title}-${index}`}><td>{date(line.date, language)}</td><td>{localizeData(line.title, language)}</td><td>{localizeData(line.detail || "", language)}</td><td>{localizeData(line.note || "", language)}</td><td className="amount"><Money v={line.amount} c={lineCurrency(line)} /></td></tr>)}{!lines.length && <tr><td colSpan={5}>—</td></tr>}<tr className="templateSubtotal"><td colSpan={3}></td><td>{kind === "income" ? tx(language, "Toplam Gelir", "Total Income", "Dahata Giştî") : tx(language, "Toplam Gider", "Total Expense", "Mesrefa Giştî")}</td><td className="amount"><MoneyList by={total} /></td></tr></tbody></table></TableTools>
   </section>;
 }
 
@@ -589,7 +589,7 @@ export function AnnualReports({
                 ? tx(language, `${item.year} Yılı Gelirleri`, `${item.year} Income`, `Dahata Sala ${item.year}`)
                 : tx(language, `${item.year} Yılı Giderleri`, `${item.year} Expenses`, `Mesrefa Sala ${item.year}`)}
             </span>
-            <b>{money(item.amount)}</b>
+            <b><Money v={item.amount} /></b>
             <small>
               {tx(language, `${item.items.length} kayıt`, `${item.items.length} records`, `${item.items.length} qeyd`)} · {tx(language, "Ayrıntıları göster", "Show details", "Hûrguliyan nîşan bide")}
             </small>
@@ -605,7 +605,7 @@ export function AnnualReports({
           </h3>
           <p>{tx(language, "Seçilen yıla ait bütün kayıtlar", "All records for the selected year", "Hemû qeydên sala hilbijartî")}</p>
         </div>
-        <strong>{money(selectedTotal)}</strong>
+        <strong><Money v={selectedTotal} /></strong>
       </div>
       <div className="recordsTable">
         <table>
@@ -625,7 +625,7 @@ export function AnnualReports({
                 <td><b>{localizeData(item.source, language)}</b></td>
                 <td>{localizeData(item.detail, language)}</td>
                 <td><PersonChip name={item.person}>{localizeData(item.person, language)}</PersonChip></td>
-                <td className="amount">{money(item.amount)} {item.currency}</td>
+                <td className="amount"><Money v={item.amount} c={item.currency} /></td>
               </tr>
             ))}
             {!selectedItems.length && (

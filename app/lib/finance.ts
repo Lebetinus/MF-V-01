@@ -17,11 +17,58 @@ export function combineByCurrency(parts: { rows: RecordItem[]; sign?: number }[]
   }
   return out;
 }
+// Para biçimi Google Sheets'teki gibidir: simge solda, binlik virgül, ondalık nokta ("$ 20,000.00").
+// Ekranda components/Money.tsx çizer (kopyalama simgesiyle); money() yalnız düz metin gereken yerler içindir
+// (açıklama balonu, bildirim, seçim listesi, Excel metni).
+const SYMBOLS: Record<string, string> = { USD: "$", EUR: "€", TRY: "₺", GBP: "£" };
+// Kuruşu kullanılmayan birimler: tutar tam sayıysa ".00" yazılmaz.
+const WHOLE_UNITS = new Set(["SYP", "IQD"]);
+const round2 = (v: number) => Math.round(v * 100) / 100 || 0;
+export function moneyParts(v: number, currency: string = "USD"): { sign: string; symbol: string; text: string } {
+  const n = round2(v);
+  const digits = WHOLE_UNITS.has(currency) && Number.isInteger(n) ? 0 : 2;
+  return {
+    sign: n < 0 ? "-" : "",
+    symbol: SYMBOLS[currency] ?? currency,
+    text: Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+  };
+}
 export function money(v: number, currency: string = "USD") {
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency,
-  }).format(v);
+  const p = moneyParts(v, currency);
+  return `${p.sign}${p.symbol}\u00A0${p.text}`;
+}
+// Panoya giden sayı: ayırıcısız, ondalığı noktalı.
+export const copyableAmount = (v: number) => String(round2(v));
+// Excel hücre biçimi (muhasebe): simge hücrenin solunda, tutar sağında.
+export const excelMoneyFormat = (currency: string) => {
+  const symbol = `"${SYMBOLS[currency] ?? currency}"* `;
+  return `${symbol}#,##0.00;[Red]-${symbol}#,##0.00`;
+};
+// Yazılan / yapıştırılan tutar metni: "20,000.00", "$ 20,000", "20.000,00", "44835.5", "(500)" … Sayı değilse null.
+// Tek tür ayırıcı varsa ve arkasında tam üç hane duruyorsa binliktir ("20,000" ve "20.000" = 20000).
+export function parseAmountText(text: string): number | null {
+  let s = text.replace(/[$€£₺]|USD|EUR|TRY|TL|IQD|SYP|GBP/gi, "").replace(/\s/g, "").replace(/−/g, "-");
+  let negative = false;
+  if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1); }
+  if (/^[-+]/.test(s)) { negative = negative || s[0] === "-"; s = s.slice(1); }
+  if (!/^\d[\d.,]*$|^[.,]\d+$/.test(s)) return null;
+  const dot = s.lastIndexOf(".");
+  const comma = s.lastIndexOf(",");
+  if (dot >= 0 && comma >= 0) s = comma > dot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (dot >= 0 || comma >= 0) s = /^[1-9]\d{0,2}([.,]\d{3})+$/.test(s) ? s.replace(/[.,]/g, "") : s.replace(",", ".");
+  const n = Number(s);
+  return Number.isFinite(n) ? (negative ? -n : n) : null;
+}
+// Tutar kutusunun metni: "20000.5" → "20,000.5". maxDecimals fazlasını atar, minDecimals sıfırla tamamlar.
+export const ungroupAmount = (text: string) => text.replace(/,/g, "").replace(/\.$/, "");
+export function groupAmount(raw: string, maxDecimals = 10, minDecimals = 0): string {
+  const s = raw.replace(/[^\d.]/g, "");
+  if (!s) return "";
+  const dot = s.indexOf(".");
+  const whole = (dot < 0 ? s : s.slice(0, dot)).replace(/^0+(?=\d)/, "").slice(0, 13) || "0";
+  const decimals = dot < 0 ? "" : s.slice(dot + 1).replace(/\./g, "").slice(0, maxDecimals);
+  const tail = decimals.padEnd(minDecimals, "0");
+  return whole.replace(/\B(?=(\d{3})+$)/g, ",") + (tail ? `.${tail}` : dot >= 0 ? "." : "");
 }
 // Döviz kurları "1 USD = X birim" biçimindedir. USD ise kendisi, kur tanımsızsa null döner.
 export type ExchangeRates = Record<string, number>;

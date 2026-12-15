@@ -5314,3 +5314,22 @@ small.amountOrig { display: block; font-size: 10.5px; font-weight: 500; color: v
 .restoreFileName small { color: var(--muted); font-weight: 600; }
 .restoreFileName button { border: 0; background: none; color: #8a93a3; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
 .dangerButton:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Tutarlar (components/Money.tsx): simge solda, tutar sağda, yanında kopyalama simgesi. */
+.mny { display: inline-flex; align-items: baseline; gap: 0.3em; max-width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.copyAmt { flex: none; align-self: center; display: inline-flex; width: 13px; height: 13px; margin-left: 1px; padding: 1px; box-sizing: content-box; border-radius: 4px; color: inherit; opacity: 0.45; cursor: pointer; user-select: none; }
+.copyAmt:hover, .copyAmt:focus-visible { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); }
+.copyAmt.done { opacity: 1; }
+.copyAmt svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+/* Tablo hücresi: Google Sheets'teki gibi simge hücrenin soluna, tutar sağına yaslanır. */
+td.amount .mny, td.num > .mny, td.lpMoney .mny, td.r > .mny { display: flex; width: 100%; }
+td.amount .mnyNum, td.num > .mny .mnyNum, td.lpMoney .mnyNum, td.r > .mny .mnyNum { margin-left: auto; }
+td.lpMoney .moneyStack { display: flex; align-items: stretch; }
+td.amount > span { display: block; }
+/* Fareyle ulaşılamayan özet balonunda ve kâğıtta kopyalama simgesi gösterilmez. */
+.groupCardTooltip .copyAmt { display: none; }
+@media print { .copyAmt { display: none; } }
+/* Birden çok para biriminin toplamı tek hücrede yan yana kalır ("$ 10.00 + € 5.00"). */
+td.amount > data:not(:only-child) > .mny { display: inline-flex; width: auto; }
+/* Borç Detay: üç tutar sütunu da uzun bir tutarı ve kopyalama simgesini sığdırır. */
+.lpTable.debtTable > thead > tr > th.num { width: 14%; }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { CashAccountSummary, KasaSection, Language } from "../lib/types";
 import { tx } from "../lib/i18n";
+import { AmountInput } from "./Money";
 
 // Çalışma alanı seçenekleri: yöneticinin oluşturduğu kasa çalışma alanları (kasa_sections, scope=cash), her birinin
 // hemen altında bölümleri ("Alan › Bölüm"). Hazır/sabit bir alan yoktur.
@@ -300,7 +301,7 @@ export function NewKasaModal({
           <label>
             {tx(language, "Açılış bakiyesi (isteğe bağlı)", "Opening balance (optional)", "Bakiya destpêkê (bijarte)")}
             <span className="newKasaAmount">
-              <input type="number" min="0" step="any" inputMode="decimal" placeholder="0,00" value={amount || ""} onChange={(e) => setAmount(Number(e.target.value))} />
+              <AmountInput placeholder="0.00" value={amount || ""} onValue={(v) => setAmount(Number(v))} />
               <select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label={tx(language, "Para birimi", "Currency", "Yekeya Pere")}>
                 {["USD", "EUR", "IQD", "SYP", "TRY"].map((c) => <option key={c} value={c}>{c}</option>)}
               </select>

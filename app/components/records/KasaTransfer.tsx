@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { tx, localizeData } from "../../lib/i18n";
-import { date, money } from "../../lib/finance";
+import { date } from "../../lib/finance";
 import type { CashAccountSummary, CashTransfer, Language, UserAccount } from "../../lib/types";
 import { notify } from "../../lib/notify";
+import { AmountInput, Money } from "../Money";
 
 // "Kasa Aktarımı": moves money from `account` to another kasa (existing or
 // brand new), pending until the recipient side confirms receipt — see
@@ -219,7 +220,7 @@ export function KasaTransferSection({
           <label>
             {tx(language, "Miktar / Para Birimi", "Amount / Currency", "Meblağ / Yekeya Pere")}
             <div className="amountCurrency">
-              <input type="number" min="0" value={tAmount} onChange={(e) => setTAmount(Number(e.target.value))} />
+              <AmountInput placeholder="0.00" value={tAmount || ""} onValue={(v) => setTAmount(Number(v))} />
               <select value={tCurrency} onChange={(e) => setTCurrency(e.target.value)}>
                 <option>USD</option>
                 <option>IQD</option>
@@ -267,7 +268,7 @@ export function KasaTransferSection({
                   <span>{date(t.date, language)}</span>
                   <span>{localizeData(t.toCashAccountName, language)}</span>
                   <span>{t.recipientPerson || t.recipientUserName || "—"}</span>
-                  <strong>{money(t.amount, t.currency)}</strong>
+                  <strong><Money v={t.amount} c={t.currency} /></strong>
                   <em className={`transferStatus transferStatus-${t.status}`}>{statusLabel(t.status)}</em>
                 </div>
               ))}
@@ -281,7 +282,7 @@ export function KasaTransferSection({
                   <span>{date(t.date, language)}</span>
                   <span>{localizeData(t.fromCashAccountName, language)}</span>
                   <span>{t.recipientPerson || t.recipientUserName || "—"}</span>
-                  <strong>{money(t.amount, t.currency)}</strong>
+                  <strong><Money v={t.amount} c={t.currency} /></strong>
                   {t.status === "pending" ? (
                     <label className="check transferConfirm">
                       <input

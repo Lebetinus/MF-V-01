@@ -14,7 +14,8 @@ const UNDO_LIMIT = 60;
 type Pos = { r: number; c: number };
 type Editing = { r: number; c: number; value: string; viaBar?: boolean };
 
-const localeOf = (language: Language) => (language === "en" ? "en-US" : "tr-TR");
+// Sayılar her dilde uygulamanın para biçimiyle aynı yazılır (binlik virgül, ondalık nokta).
+const locale = "en-US";
 
 // Excel / Google Sheets tarzı tablo düzenleyici (Mali Notlar). Ham hücre girişleri `sheet.data`'da tutulur;
 // "=" ile başlayan hücreler lib/sheet'teki motorla hesaplanır.
@@ -24,7 +25,6 @@ export function NoteSheetEditor({ language, sheet, onChange, readOnly = false }:
   const { rows, cols } = sheet;
   const widths = Array.from({ length: cols }, (_, c) => sheet.colWidths?.[c] ?? DEFAULT_WIDTH);
   const evaluate = useMemo(() => createSheetEvaluator(data, rows, cols), [data, rows, cols]);
-  const locale = localeOf(language);
   // Salt okuma (not paneli): yalnız dolu bölge gösterilir; hesap yine tüm tablo üzerinden yapılır.
   const viewRows = readOnly ? Math.max(1, sheet.data.length) : rows;
   const viewCols = readOnly ? Math.max(1, ...sheet.data.map((r) => r.length)) : cols;
@@ -379,7 +379,6 @@ export function NoteSheetPreview({ language, sheet, maxRows = 5, maxCols = 4 }: 
   const evaluate = createSheetEvaluator(data, sheet.rows, sheet.cols);
   const usedRows = sheet.data.length;
   const usedCols = Math.max(0, ...sheet.data.map((r) => r.length));
-  const locale = localeOf(language);
   if (!usedRows || !usedCols) return <p className="nsMiniEmpty">▦ {tx(language, "Boş tablo", "Empty sheet", "Tabloya vala")}</p>;
   const rShow = Math.min(usedRows, maxRows);
   const cShow = Math.min(usedCols, maxCols);

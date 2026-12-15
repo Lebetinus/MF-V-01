@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { downloadWorkbook, newWorkbook } from "../../lib/excel";
 import { tx, localizeData } from "../../lib/i18n";
-import { combineByCurrency, date, money, moneyBreakdown, total } from "../../lib/finance";
+import { combineByCurrency, date, excelMoneyFormat, moneyBreakdown, total } from "../../lib/finance";
 import { isStatExcluded } from "../../lib/debts";
 import type { Language, RecordItem } from "../../lib/types";
+import { Money, MoneyList } from "../Money";
 
 // "Sonuç Oluştur" ile açılan kasa özet raporu — bir kasanın Gelir/Gider
 // dökümünü ve toplam sonucunu tek pencerede gösterir, Excel'e aktarılabilir.
@@ -48,7 +49,7 @@ export function KasaReportBar({ label, value, max, expense }: { label: string; v
     <div>
       <span>
         <b>{label}</b>
-        <strong>{money(value)}</strong>
+        <strong><Money v={value} /></strong>
       </span>
       <i>
         <em
@@ -141,7 +142,6 @@ export function KasaResultModal({
     const colCount = headers.length;
     const thin = { style: "thin" as const, color: { argb: "FFD3DDDD" } };
     const border = { top: thin, left: thin, bottom: thin, right: thin };
-    const moneyFormat = "#,##0.00;[Red]-#,##0.00";
 
     const sheet = workbook.addWorksheet(
       tx(language, "Kasa Sonucu", "Cash Result", "Encama Qaseyê").slice(0, 31),
@@ -208,7 +208,7 @@ export function KasaResultModal({
           cell.alignment = { vertical: "middle", horizontal: colNumber === colCount ? "right" : "left" };
           cell.border = border;
         });
-        row.getCell(colCount).numFmt = moneyFormat;
+        row.getCell(colCount).numFmt = excelMoneyFormat(r.currency);
       }
       if (!rows.length) {
         const emptyRow = sheet.addRow([tx(language, "Kayıt yok.", "No records.", "Qeyd tune.")]);
@@ -305,7 +305,7 @@ export function KasaResultModal({
           <span>{combinedTitle}</span>
           <div>
             <small>{tx(language, "Toplam Sonucu", "Total Result", "Encama Giştî")}</small>
-            <strong>{moneyBreakdown(mergedTotalByCurrency)}</strong>
+            <strong><MoneyList by={mergedTotalByCurrency} /></strong>
           </div>
         </div>
         <div className="bars kasaReportBars">
@@ -324,7 +324,7 @@ export function KasaResultModal({
         <div className="kasaReportSection kasaReportIncome">
           <div className="kasaReportSectionHead">
             <span>{tx(language, "Gelir", "Income", "Dahat")}</span>
-            <strong>{moneyBreakdown(mergedTotalInByCurrency)}</strong>
+            <strong><MoneyList by={mergedTotalInByCurrency} /></strong>
           </div>
           <div className="kasaReportList">
             {mergedIncome.length === 0 ? (
@@ -337,7 +337,7 @@ export function KasaResultModal({
                     {localizeData(r.source, language)}
                     {isMulti && <small className="kasaReportRowKasa">▣ {localizeData(kasaName, language)}</small>}
                   </span>
-                  <span className="kasaReportRowAmount">{money(r.amount, r.currency)}</span>
+                  <span className="kasaReportRowAmount"><Money v={r.amount} c={r.currency} /></span>
                 </div>
               ))
             )}
@@ -346,7 +346,7 @@ export function KasaResultModal({
         <div className="kasaReportSection kasaReportExpense">
           <div className="kasaReportSectionHead">
             <span>{tx(language, "Gider", "Expense", "Mesref")}</span>
-            <strong>{moneyBreakdown(mergedTotalOutByCurrency)}</strong>
+            <strong><MoneyList by={mergedTotalOutByCurrency} /></strong>
           </div>
           <div className="kasaReportList">
             {mergedExpense.length === 0 ? (
@@ -359,7 +359,7 @@ export function KasaResultModal({
                     {localizeData(r.source, language)}
                     {isMulti && <small className="kasaReportRowKasa">▣ {localizeData(kasaName, language)}</small>}
                   </span>
-                  <span className="kasaReportRowAmount">{money(r.amount, r.currency)}</span>
+                  <span className="kasaReportRowAmount"><Money v={r.amount} c={r.currency} /></span>
                 </div>
               ))
             )}
@@ -368,15 +368,15 @@ export function KasaResultModal({
         <div className="kasaReportSummary">
           <div className="kasaReportSummaryRow kasaReportSummaryMain">
             <small>{tx(language, "KASA SONUÇ", "CASH RESULT", "ENCAMA QASEYÊ")}</small>
-            <strong>{moneyBreakdown(mergedTotalByCurrency)}</strong>
+            <strong><MoneyList by={mergedTotalByCurrency} /></strong>
           </div>
           <div className="kasaReportSummaryRow kasaReportSummaryIncome">
             <small>{tx(language, "TOPLAM GELİR", "TOTAL INCOME", "DAHATA GİŞTÎ")}</small>
-            <strong>{moneyBreakdown(mergedTotalInByCurrency)}</strong>
+            <strong><MoneyList by={mergedTotalInByCurrency} /></strong>
           </div>
           <div className="kasaReportSummaryRow kasaReportSummaryExpense">
             <small>{tx(language, "TOPLAM GİDER", "TOTAL EXPENSE", "MESREFA GİŞTÎ")}</small>
-            <strong>{moneyBreakdown(mergedTotalOutByCurrency)}</strong>
+            <strong><MoneyList by={mergedTotalOutByCurrency} /></strong>
           </div>
           <div className="kasaReportSummaryRow kasaReportSummaryDate">
             <small>{tx(language, "TARİH", "DATE", "TARÎX")}</small>

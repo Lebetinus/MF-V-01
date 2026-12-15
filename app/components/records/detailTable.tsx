@@ -4,9 +4,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactM
 import { createPortal } from "react-dom";
 import { downloadWorkbook, newWorkbook } from "../../lib/excel";
 import { tx, localizeData } from "../../lib/i18n";
-import { date, money } from "../../lib/finance";
+import { date, money, parseAmountText } from "../../lib/finance";
 import type { Language, RecordItem } from "../../lib/types";
 import { notify } from "../../lib/notify";
+import { Money } from "../Money";
 
 // Gider detay tablosu sınırları — sunucudaki detailTableSchema ile aynı olmalı
 // (app/api/_lib/validate.ts); istemci bunlara göre kırpar, böylece kayıt 400 ile
@@ -521,11 +522,7 @@ export function DetailTableEditor({
 export const MONEY_HEADER = /birim fiyat|unit price|bihayê yekê|nirxê yekê|^tutar|^amount|^mîqdar \(|^fiyat|^price/i;
 export function parseCellNumber(raw: string): number | null {
   const t = raw.trim();
-  if (!t) return null;
-  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return Number(t.replace(/\./g, "").replace(",", "."));
-  if (/^-?\d+,\d+$/.test(t)) return Number(t.replace(",", "."));
-  if (/^-?\d+(\.\d+)?$/.test(t)) return Number(t);
-  return null;
+  return /^-?\d[\d.,]*$/.test(t) ? parseAmountText(t) : null;
 }
 
 export function DetailTableModal({ language, record, onClose }: { language: Language; record: RecordItem; onClose: () => void }) {
@@ -576,7 +573,7 @@ export function DetailTableModal({ language, record, onClose }: { language: Lang
           <div>
             <h2>{record.kind === "income" ? tx(language, "Gelir Detayları", "Income Details", "Hûrguliyên Dahatê") : tx(language, "Gider Detayları", "Expense Details", "Hûrguliyên Mesrefê")}</h2>
             <p>
-              {localizeData(record.source, language)} · {date(record.date, language)} · {money(record.amount, record.currency)}
+              {localizeData(record.source, language)} · {date(record.date, language)} · <Money v={record.amount} c={record.currency} />
             </p>
           </div>
           <div className="detailViewHeadActions">

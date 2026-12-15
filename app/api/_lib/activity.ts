@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "../../../db";
+import { money } from "../../lib/finance";
 import { activityLog, cashAccounts, kasaSections } from "../../../db/schema";
 
 // Son İşlemler günlüğü. Hiçbir zaman asıl işlemi bozmamalı: hatalar yutulur.
@@ -31,9 +32,7 @@ export function deleteReason(request: Request): string {
 export const withReason = (summary: string, reason: string) => (reason ? `${summary} — Gerekçe: ${reason}` : summary);
 
 export function formatAmount(amount: number, currency: string): string {
-  const symbol = currency === "USD" ? "$" : "";
-  const text = amount.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return symbol ? `${symbol}${text}` : `${currency} ${text}`;
+  return money(amount, currency);
 }
 
 export async function logActivity(

@@ -1,11 +1,12 @@
 "use client";
 
 import { tx, localizeData } from "../../lib/i18n";
-import { combineByCurrency, moneyBreakdown } from "../../lib/finance";
+import { combineByCurrency } from "../../lib/finance";
 import { isStatExcluded } from "../../lib/debts";
 import type { CashAccountSummary, KasaSection, Language, RecordItem } from "../../lib/types";
 import type { AccessKasa } from "../WorkspaceAccess";
 import type { CardGroup } from "./useKasaSummaries";
+import { MoneyList } from "../Money";
 
 // Kasa kartlarının ve kart düğmelerinin Records'tan aldığı durum ve geri çağrılar.
 export type KasaCardContext = {
@@ -58,7 +59,7 @@ export function monthlyOfKasa(name: string, allRecords: RecordItem[]) {
     .map(([month, rows]) => {
       const inc = rows.filter((x) => x.kind === "income");
       const exp = rows.filter((x) => x.kind === "expense");
-      // Gelir/gider: borç veren tarafın borç kayıtları (lent/collected) hariç; sonuç: bakiyedeki değişim (hepsi dahil).
+      // Gelir/gider: döviz bozdurma kayıtları hariç; sonuç: bakiyedeki değişim (hepsi dahil).
       return { month, inc: combineByCurrency([{ rows: inc.filter((x) => !isStatExcluded(x)) }]), exp: combineByCurrency([{ rows: exp.filter((x) => !isStatExcluded(x)) }]), res: combineByCurrency([{ rows: inc }, { rows: exp, sign: -1 }]) };
     });
 }
@@ -74,15 +75,15 @@ export function renderGroupTooltip(g: CardGroup, matchingAccount: CashAccountSum
           </div>
           <div>
             <small>{tx(language, "Toplam Giriş", "Total In", "Têketina Giştî")}</small>
-            <strong>{moneyBreakdown(g.totalInByCurrency)}</strong>
+            <strong><MoneyList by={g.totalInByCurrency} /></strong>
           </div>
           <div>
             <small>{tx(language, "Gider", "Expense", "Mesref")}</small>
-            <strong className="negative">{moneyBreakdown(g.totalOutByCurrency)}</strong>
+            <strong className="negative"><MoneyList by={g.totalOutByCurrency} /></strong>
           </div>
           <div>
             <small>{tx(language, "Sonuç", "Result", "Encam")}</small>
-            <strong>{moneyBreakdown(g.totalByCurrency)}</strong>
+            <strong><MoneyList by={g.totalByCurrency} /></strong>
           </div>
           {monthlyOfKasa(g.name, allRecords).length > 0 && (
             <table className="tooltipMonths">
@@ -98,9 +99,9 @@ export function renderGroupTooltip(g: CardGroup, matchingAccount: CashAccountSum
                 {monthlyOfKasa(g.name, allRecords).map((m) => (
                   <tr key={m.month}>
                     <td>{m.month}</td>
-                    <td className="in">{moneyBreakdown(m.inc)}</td>
-                    <td className="negative">{moneyBreakdown(m.exp)}</td>
-                    <td>{moneyBreakdown(m.res)}</td>
+                    <td className="in"><MoneyList by={m.inc} /></td>
+                    <td className="negative"><MoneyList by={m.exp} /></td>
+                    <td><MoneyList by={m.res} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -116,7 +117,7 @@ export function renderGroupTooltip(g: CardGroup, matchingAccount: CashAccountSum
                 : tx(language, "Toplam Gider", "Total Expense", "Mesrefa Giştî")}
             </small>
             <strong className={g.kind === "expense" ? "negative" : ""}>
-              {moneyBreakdown(g.totalByCurrency)}
+              <MoneyList by={g.totalByCurrency} />
             </strong>
           </div>
           <div>
@@ -148,10 +149,10 @@ export function renderKasaCard(g: CardGroup, tone: { background: string; borderC
         }}
       >
         <b>{localizeData(g.name, language)} <span className="groupCount">({g.count})</span></b>
-        <strong>{moneyBreakdown(g.totalByCurrency)}</strong>
+        <strong><MoneyList by={g.totalByCurrency} /></strong>
         <span className="groupInOut">
-          <span className="in">↗ {moneyBreakdown(g.totalInByCurrency)}</span>
-          <span className="out">↘ {moneyBreakdown(g.totalOutByCurrency)}</span>
+          <span className="in">↗ <MoneyList by={g.totalInByCurrency} /></span>
+          <span className="out">↘ <MoneyList by={g.totalOutByCurrency} /></span>
         </span>
       </button>
       {!readOnly && source === g.name && matchingAccount && (matchingAccount.isOwner || isSuperAdmin) && (

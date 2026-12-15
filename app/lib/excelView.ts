@@ -76,11 +76,11 @@ function formatValue(v: unknown, numFmt: string | undefined): { text: string; nu
   }
   if (typeof v === "number") {
     const fmt = numFmt ?? "";
-    if (fmt.includes("%")) return { text: `%${(v * 100).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`, num: true };
+    if (fmt.includes("%")) return { text: `%${(v * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`, num: true };
     const decimals = /0\.(0+)/.exec(fmt)?.[1].length;
     const text = decimals != null
-      ? v.toLocaleString("tr-TR", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
-      : v.toLocaleString("tr-TR", { maximumFractionDigits: Number.isInteger(v) ? 0 : 2 });
+      ? v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+      : v.toLocaleString("en-US", { maximumFractionDigits: Number.isInteger(v) ? 0 : 2 });
     return { text, num: true };
   }
   if (typeof v === "boolean") return { text: v ? "DOĞRU" : "YANLIŞ", num: false };

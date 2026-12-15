@@ -2,11 +2,12 @@
 
 import { useEffect } from "react";
 import { tx, localizeData } from "../../lib/i18n";
-import { date, money } from "../../lib/finance";
+import { date } from "../../lib/finance";
 import { fxRateLabel } from "../../lib/fx";
 import { openRecordAttachment } from "../../lib/attachments";
 import { notify } from "../../lib/notify";
 import type { Language, RecordAttachment, RecordItem } from "../../lib/types";
+import { Money } from "../Money";
 
 // Gelir/Gider görünüm kartı: kaydın içeriği düzenleme açılmadan sağ üstte küçük bir kartta okunur.
 export function RecordViewPanel({ language, record: x, canEdit, inline, onClose, onEdit, onMessages, onOpenTable }: { inline?: boolean; language: Language; record: RecordItem; canEdit: boolean; onClose: () => void; onEdit: () => void; onMessages: () => void; onOpenTable: () => void }) {
@@ -30,7 +31,6 @@ export function RecordViewPanel({ language, record: x, canEdit, inline, onClose,
     [tx(language, "Kişi", "Person", "Kes"), x.person],
     [tx(language, "Birim", "Unit", "Yekîne"), x.project],
     [tx(language, "Etiketler", "Tags", "Etîket"), (x.tags ?? []).join(", ")],
-    [tx(language, "Çevrilen tutar", "Converted from", "Ji meblağê hat guhertin"), x.originalCurrency && x.originalAmount != null ? `${money(x.originalAmount, x.originalCurrency)}${x.fxRate != null ? ` · ${fxRateLabel(x.originalCurrency, x.currency, x.fxRate)}` : ""}` : ""],
   ].filter(([, v]) => v && v.trim()) as [string, string][];
   return (
     <aside className={inline ? "noteDrawer recordView recordViewInline" : "noteDrawer recordView"} role="dialog" aria-label={x.source}>
@@ -43,10 +43,13 @@ export function RecordViewPanel({ language, record: x, canEdit, inline, onClose,
         <button type="button" onClick={onClose} aria-label={tx(language, "Kapat", "Close", "Bigire")}>×</button>
       </header>
       <div className="noteDrawerBody">
-        <div className={`recordViewAmount ${x.kind === "expense" ? "negative" : "positive"}`}>{x.kind === "expense" ? "−" : ""}{money(x.amount, x.currency)}</div>
+        <div className={`recordViewAmount ${x.kind === "expense" ? "negative" : "positive"}`}><Money v={x.amount} c={x.currency} sign={x.kind === "expense" ? "−" : ""} /></div>
         {rows.map(([label, value]) => (
           <p key={label} className="noteDrawerRow"><b>{label}</b><span>{localizeData(value, language)}</span></p>
         ))}
+        {x.originalCurrency && x.originalAmount != null && (
+          <p className="noteDrawerRow"><b>{tx(language, "Çevrilen tutar", "Converted from", "Ji meblağê hat guhertin")}</b><span><Money v={x.originalAmount} c={x.originalCurrency} />{x.fxRate != null ? ` · ${fxRateLabel(x.originalCurrency, x.currency, x.fxRate)}` : ""}</span></p>
+        )}
         {x.link && /^https?:\/\//i.test(x.link) && (
           <p className="noteDrawerRow"><b>{tx(language, "Link", "Link", "Lînk")}</b><span><a className="recordLink" href={x.link} target="_blank" rel="noopener noreferrer">🔗 {x.link.replace(/^https?:\/\//i, "").replace(/\/$/, "")}</a></span></p>
         )}

@@ -6,8 +6,9 @@ import { TableTools } from "./TableTools";
 import { NoteSheetPreview } from "./NoteSheet";
 import { isSheetNote } from "../lib/sheet";
 import { tx, localizeData, kindName } from "../lib/i18n";
-import { date, money } from "../lib/finance";
+import { date } from "../lib/finance";
 import type { ArchivedCommentThread, ArchiveItem, CashAccountSummary, FinanceNote, Language, PreparedReport } from "../lib/types";
+import { Money } from "./Money";
 
 // Arşiv görüntüsünün kasası. 0050 öncesinden kalan eski "kasa kaydı" görüntülerinde (kind "cash") kasa adı
 // kaydın kaynağıdır (`source`); bugünkü gelir/gider görüntülerinde `cashAccount`.
@@ -53,7 +54,7 @@ function ArchiveRecordsTable({ language, rows }: { language: Language; rows: Arc
                 <b>{localizeData(x.old.source, language)}</b>
               </td>
               <td>{localizeData(isLegacyKasaSnapshot(x) ? x.old.source : x.old.project, language)}</td>
-              <td className="amount">{money(x.old.amount)}</td>
+              <td className="amount"><Money v={x.old.amount} c={x.old.currency} /></td>
               <td>{localizeData(x.user, language)}</td>
               <td>{x.action === "Silindi" ? x.reason || "—" : ""}</td>
             </tr>
@@ -269,7 +270,7 @@ export function Archive({
               const expense = report.expense.reduce((sum, line) => sum + line.amount, 0);
               return <article key={report.id}>
                 <small>{date(report.date, language)}</small><h3>{report.title}</h3>
-                <div><span>{tx(language, "Gelir", "Income", "Dahat")} <b>{money(income)}</b></span><span>{tx(language, "Gider", "Expense", "Mesref")} <b>{money(expense)}</b></span></div>
+                <div><span>{tx(language, "Gelir", "Income", "Dahat")} <b><Money v={income} /></b></span><span>{tx(language, "Gider", "Expense", "Mesref")} <b><Money v={expense} /></b></span></div>
                 <footer>{new Date(report.createdAt).toLocaleDateString(language === "en" ? "en-GB" : "tr-TR")}</footer>
               </article>;
             })}

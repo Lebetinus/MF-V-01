@@ -2,7 +2,7 @@
 
 import { downloadWorkbook, newWorkbook } from "../../lib/excel";
 import { tx } from "../../lib/i18n";
-import { date, parseImportDate } from "../../lib/finance";
+import { date, excelMoneyFormat, parseImportDate } from "../../lib/finance";
 import type { Kind, Language, RecordItem } from "../../lib/types";
 import { notify } from "../../lib/notify";
 
@@ -42,7 +42,7 @@ export async function exportRecordsExcel(
       x.tags.join(", "),
       x.kind === "income" ? tx(language, "Gelir", "Income", "Dahat") : tx(language, "Gider", "Expense", "Mesref"),
       x.cashAccount,
-    ]);
+    ]).getCell(6).numFmt = excelMoneyFormat(x.currency);
   }
   const safeName = (source === "Tümü" ? title : source).replace(/[\\/:*?"<>|]/g, "-");
   await downloadWorkbook(workbook, `${safeName}${suffix}-${new Date().toISOString().slice(0, 10)}.xlsx`);

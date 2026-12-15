@@ -2,9 +2,10 @@
 
 import { PersonChip } from "../shared";
 import { tx, localizeData } from "../../lib/i18n";
-import { date, money } from "../../lib/finance";
+import { date } from "../../lib/finance";
 import type { FinanceNote, Language, RecordItem, RecordsView } from "../../lib/types";
 import { RecordViewPanel } from "./RecordViewPanel";
+import { Money } from "../Money";
 
 // Tablonun sağındaki pano: seçili kaydın görünümü, ya da "En Son Gelirler/Giderler" + "Mali Özel Notlar".
 export type LatestPanelContext = {
@@ -83,7 +84,7 @@ export function renderLatestPanel(c: LatestPanelContext) {
               <b>{localizeData(x.source, language)}</b>
               <small>{date(x.date, language)} · <PersonChip name={x.person}>{localizeData(x.person, language)}</PersonChip></small>
             </span>
-            <strong>{x.kind === "expense" ? "−" : "+"}{money(x.amount, x.currency)}</strong>
+            <strong><Money v={x.amount} c={x.currency} sign={x.kind === "expense" ? "−" : "+"} /></strong>
           </article>
         ))}
       </div>

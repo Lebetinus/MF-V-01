@@ -69,9 +69,9 @@ export function Guide({ language }: { language: Language }) {
           <p>
             {tx(
               language,
-              "Örnek: Örnek A.Ş. Eylül ayında \"Ofis Kirası\" için 15.000 ₺ gider, \"Danışmanlık Geliri\" için 40.000 ₺ gelir kaydı girebilir. Her kayıtta tarih, ana başlık, tutar/para birimi ve isteğe bağlı olarak kişi, birim adı, detay ve etiketler bulunur.",
-              "Example: in September, Örnek A.Ş. might log a 15,000 ₺ \"Office Rent\" expense and a 40,000 ₺ \"Consulting Income\" income record. Every record has a date, category, amount/currency, and optionally a person, unit name, detail and tags.",
-              "Mînak: Örnek A.Ş. di îlonê de dikare mesrefek 15.000 ₺ ji bo \"Kirêya Ofîsê\" û dahatek 40.000 ₺ ji bo \"Dahata Şêwirmendiyê\" têxe. Her qeyd tarîx, sernav, meblağ/pere û bi dilxwazî kes, nav, hûrgilî û etîketan digire.",
+              "Örnek: Örnek A.Ş. Eylül ayında \"Ofis Kirası\" için ₺ 15,000.00 gider, \"Danışmanlık Geliri\" için ₺ 40,000.00 gelir kaydı girebilir. Her kayıtta tarih, ana başlık, tutar/para birimi ve isteğe bağlı olarak kişi, birim adı, detay ve etiketler bulunur.",
+              "Example: in September, Örnek A.Ş. might log a ₺ 15,000.00 \"Office Rent\" expense and a ₺ 40,000.00 \"Consulting Income\" income record. Every record has a date, category, amount/currency, and optionally a person, unit name, detail and tags.",
+              "Mînak: Örnek A.Ş. di îlonê de dikare mesrefek ₺ 15,000.00 ji bo \"Kirêya Ofîsê\" û dahatek ₺ 40,000.00 ji bo \"Dahata Şêwirmendiyê\" têxe. Her qeyd tarîx, sernav, meblağ/pere û bi dilxwazî kes, nav, hûrgilî û etîketan digire.",
             )}
           </p>
           <p>
@@ -117,8 +117,8 @@ export function Guide({ language }: { language: Language }) {
           <p>
             {tx(
               language,
-              "Bir kasa (genellikle ana / sermaye kasası) başka bir kasaya (örneğin bir proje kasasına) borç verebilir. Borç Detay sayfasında \"＋ Borç ver\" ile ya da kasanın sayfasındaki \"Borç ver\" düğmesiyle borç veren kasayı, borç alan kasayı, tutarı ve para birimini seçin. Örnek: Örnek A.Ş. — Merkez Kasa, Şube Kasası'na 10.000 $ borç verir.",
-              "One kasa (usually the main / capital kasa) can lend money to another (e.g. a project kasa). On the Debt Details page use \"＋ Lend\", or the \"Lend\" button on the kasa's page, and pick the lending kasa, the borrowing kasa, the amount and the currency. Example: Örnek A.Ş. — Head Office lends $10,000 to the Branch kasa.",
+              "Bir kasa (genellikle ana / sermaye kasası) başka bir kasaya (örneğin bir proje kasasına) borç verebilir. Borç Detay sayfasında \"＋ Borç ver\" ile ya da kasanın sayfasındaki \"Borç ver\" düğmesiyle borç veren kasayı, borç alan kasayı, tutarı ve para birimini seçin. Örnek: Örnek A.Ş. — Merkez Kasa, Şube Kasası'na $ 10,000.00 borç verir.",
+              "One kasa (usually the main / capital kasa) can lend money to another (e.g. a project kasa). On the Debt Details page use \"＋ Lend\", or the \"Lend\" button on the kasa's page, and pick the lending kasa, the borrowing kasa, the amount and the currency. Example: Örnek A.Ş. — Head Office lends $ 10,000.00 to the Branch kasa.",
               "Qaseyek (bi gelemperî qaseya sereke / sermiyanê) dikare deyn bide qaseyeke din (mînak qaseya projeyekê). Li rûpela Hûrguliyên Deynê \"＋ Deyn bide\" an jî bişkoka \"Deyn bide\" ya li rûpela qaseyê bikar bînin û qaseya deyndêr, qaseya deyndar, mîqdar û diravê hilbijêrin.",
             )}
           </p>
@@ -141,9 +141,9 @@ export function Guide({ language }: { language: Language }) {
           <p>
             {tx(
               language,
-              "Borç alan kasa / proje sistemde yoksa (örneğin C.GROUP, T.ÇİFTLİĞİ gibi proje kasaları) \"Borç ver\" penceresinde \"Sistem dışı kasa / proje\" seçin, adını yazın; parayı alan kişinin adı kayıt bilgisi olarak girilir. Bu borç yalnız borç veren kasaya yazılır: bakiye düşer, gider sayılmaz. Daha önce gider olarak girilmiş bir kaydı kasa sayfasındaki ⇄ düğmesiyle \"Borca çevir\"in; tutarı, tarihi ve kişisi aynen kalır. Borç geri ödenince kasa sayfasındaki \"Borç tahsil et\" ya da Borç Detay'daki \"Tahsil et\" ile girin: para kasa bakiyesine döner, ek gelir sayılmaz. Gelir olarak girilmiş bir geri ödeme de ⇄ ile tahsilat olarak işaretlenebilir.",
-              "If the borrowing kasa / project is not in the system (e.g. project kasas such as C.GROUP), choose \"Kasa / project outside the system\" in the \"Lend\" window and type its name; the person who received the money is kept as information. Such a debt is written only to the lending kasa: the balance drops, but it is not an expense. An expense entered earlier can be turned into a debt with the ⇄ button on the kasa page; its amount, date and person stay. When it is repaid, use \"Collect debt\" on the kasa page or \"Collect\" on Debt Details: the money returns to the balance without counting as extra income. A repayment entered as income can be marked as a collection with ⇄ too.",
-              "Heke qase / projeya deyndar di sîstemê de tune be (mînak C.GROUP), di pencereya \"Deyn bide\" de \"Qase / projeya derveyî sîstemê\" hilbijêrin û navê wê binivîsin; navê kesê ku pere girt wek agahî tê tomarkirin. Ev deyn tenê di qaseya deyndêr de tê nivîsandin: balans kêm dibe, wek mesref nayê hesibandin. Mesrefeke berê bi bişkoka ⇄ dikare bibe deyn. Dema deyn vegere, bi \"Deyn bistîne\" pere vedigere balansê û wek dahata zêde nayê hesibandin.",
+              "Borç alan kasa / proje sistemde yoksa (örneğin C.GROUP, T.ÇİFTLİĞİ gibi proje kasaları) \"Borç ver\" penceresinde \"Sistem dışı kasa / proje\" seçin, adını yazın; parayı alan kişinin adı kayıt bilgisi olarak girilir. Bu borç yalnız borç veren kasaya yazılır: bakiye düşer ve gider sayılır. Daha önce gider olarak girilmiş bir kaydı kasa sayfasındaki ⇄ düğmesiyle \"Borca çevir\"in; tutarı, tarihi ve kişisi aynen kalır. Borç geri ödenince kasa sayfasındaki \"Borç tahsil et\" ya da Borç Detay'daki \"Tahsil et\" ile girin: para kasa bakiyesine döner ve gelir sayılır. Gelir olarak girilmiş bir geri ödeme de ⇄ ile tahsilat olarak işaretlenebilir.",
+              "If the borrowing kasa / project is not in the system (e.g. project kasas such as C.GROUP), choose \"Kasa / project outside the system\" in the \"Lend\" window and type its name; the person who received the money is kept as information. Such a debt is written only to the lending kasa: the balance drops and it counts as an expense. An expense entered earlier can be turned into a debt with the ⇄ button on the kasa page; its amount, date and person stay. When it is repaid, use \"Collect debt\" on the kasa page or \"Collect\" on Debt Details: the money returns to the balance and counts as income. A repayment entered as income can be marked as a collection with ⇄ too.",
+              "Heke qase / projeya deyndar di sîstemê de tune be (mînak C.GROUP), di pencereya \"Deyn bide\" de \"Qase / projeya derveyî sîstemê\" hilbijêrin û navê wê binivîsin; navê kesê ku pere girt wek agahî tê tomarkirin. Ev deyn tenê di qaseya deyndêr de tê nivîsandin: balans kêm dibe û wek mesref tê hesibandin. Mesrefeke berê bi bişkoka ⇄ dikare bibe deyn. Dema deyn vegere, bi \"Deyn bistîne\" pere vedigere balansê û wek dahat tê hesibandin.",
             )}
           </p>
         </>

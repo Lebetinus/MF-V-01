@@ -17,6 +17,8 @@ const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "detail", "workspace"
 // tablo hem dikeyde hem yatayda daha az yer kaplar. amount/action bilerek
 // küçültülmedi — tutarların ve satır aksiyon ikonlarının kesilmemesi
 // gerekiyor. Kullanıcı isterse sütun kenarından tutup yine genişletebilir.
+// Miktar: "$ 1,185,925.00" ve kopyalama simgesi tek satıra sığmalı.
+const MIN_AMOUNT_WIDTH = 150;
 const DEFAULT_COLUMN_WIDTHS: Record<ColumnId, number> = {
   date: 100,
   title: 170,
@@ -25,7 +27,7 @@ const DEFAULT_COLUMN_WIDTHS: Record<ColumnId, number> = {
   detail: 160,
   messages: 110,
   person: 80,
-  amount: 110,
+  amount: MIN_AMOUNT_WIDTH,
   location: 120,
   tags: 100,
   debt: 56,
@@ -82,6 +84,8 @@ export function useColumnLayout() {
           const widths = Object.fromEntries(
             Object.entries(parsed.widths).filter(([id, v]) => id in DEFAULT_COLUMN_WIDTHS && typeof v === "number"),
           ) as Partial<Record<ColumnId, number>>;
+          // Miktar hücresinde simge, tutar ve kopyalama simgesi yan yana durur: eski dar genişlikler büyütülür.
+          if (widths.amount) widths.amount = Math.max(widths.amount, MIN_AMOUNT_WIDTH);
           setColumnWidths((w) => ({ ...w, ...widths }));
         }
       }
@@ -115,7 +119,7 @@ export function useColumnLayout() {
   function onResizeMove(e: MouseEvent) {
     const r = resizingRef.current;
     if (!r) return;
-    const next = Math.max(MIN_COLUMN_WIDTH, r.startWidth + (e.clientX - r.startX));
+    const next = Math.max(r.id === "amount" ? MIN_AMOUNT_WIDTH : MIN_COLUMN_WIDTH, r.startWidth + (e.clientX - r.startX));
     setColumnWidths((w) => ({ ...w, [r.id]: next }));
   }
   function onResizeEnd() {

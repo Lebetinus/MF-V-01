@@ -7,9 +7,10 @@ import { RecordCommentsModal } from "./Comments";
 import { DetailTableModal } from "./records/detailTable";
 import { RecordViewPanel } from "./records/RecordViewPanel";
 import { tx, localizeData } from "../lib/i18n";
-import { combineByCurrency, date, money, moneyBreakdown } from "../lib/finance";
+import { combineByCurrency, date, moneyBreakdown } from "../lib/finance";
 import { isStatExcluded } from "../lib/debts";
 import type { CashAccountSummary, Kind, Language, RecordItem } from "../lib/types";
+import { Money } from "./Money";
 
 // Tüm Kasa Hareketleri: kullanıcının görebildiği tüm kasalardaki gelir ve gider kayıtları tek bir tabloda, en yeni önce.
 // Kasalara tek tek girmeden son işlemleri izlemek içindir. Veri zaten yetkiye göre süzülmüş gelir (bkz. /api/records);
@@ -264,7 +265,7 @@ export function RecentMovements({
             <table>
               {/* Sütunlar yüzde olarak paylaşılır: tablo kutuya sığar, Miktar sütunu yatay kaydırmada kaybolmaz. */}
               <colgroup>
-                {[11, 13, 8, 22, 11, 22, 13].map((w, i) => (
+                {[11, 12, 8, 19, 11, 20, 19].map((w, i) => (
                   <col key={i} style={{ width: `${w}%` }} />
                 ))}
               </colgroup>
@@ -315,8 +316,7 @@ export function RecentMovements({
                     <td><span className="cellDetailText" title={x.detail}>{localizeData(x.detail, language)}</span></td>
                     <td className="amount">
                       <span className={x.kind === "income" ? "amountIncome" : "amountExpense"}>
-                        {x.kind === "expense" ? "−" : "+"}
-                        {money(x.amount, x.currency)}
+                        <Money v={x.amount} c={x.currency} sign={x.kind === "expense" ? "−" : "+"} />
                       </span>
                     </td>
                   </tr>

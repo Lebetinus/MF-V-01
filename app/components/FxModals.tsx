@@ -6,6 +6,7 @@ import { FX_CURRENCIES, fxConvert, fxRateLabel, fxRateUnits, suggestedRate } fro
 import { localizeData, tx } from "../lib/i18n";
 import { notify } from "../lib/notify";
 import type { Language, RecordItem } from "../lib/types";
+import { AmountInput, Money } from "./Money";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -29,7 +30,7 @@ function RateField({ language, from, to, rate, setRate, suggested }: { language:
         <span>{other}</span>
         {suggested != null && Number(rate) !== suggested && (
           <button type="button" className="light compact" onClick={() => setRate(String(suggested))}>
-            {tx(language, "Önerilen kur", "Suggested rate", "Kurê pêşniyarkirî")}: {suggested.toLocaleString("tr-TR", { maximumFractionDigits: 8 })}
+            {tx(language, "Önerilen kur", "Suggested rate", "Kurê pêşniyarkirî")}: {suggested.toLocaleString("en-US", { maximumFractionDigits: 8 })}
           </button>
         )}
       </div>
@@ -88,7 +89,7 @@ export function FxExchangeModal({
     setRate(null);
   };
 
-  const amountNum = Number(amount.replace(",", "."));
+  const amountNum = Number(amount);
   const rateNum = Number(rate.replace(",", "."));
   const ok = Number.isFinite(amountNum) && amountNum > 0 && Number.isFinite(rateNum) && rateNum > 0 && from !== to;
   const result = ok ? fxConvert(amountNum, from, to, rateNum) : 0;
@@ -143,7 +144,7 @@ export function FxExchangeModal({
               {held.map(([c, v]) => (
                 <button key={c} type="button" className={`fxHeldCard${c === from ? " active" : ""}${v < 0 ? " negative" : ""}`} onClick={() => pickFrom(c)} aria-pressed={c === from}>
                   <b>{c}</b>
-                  <span>{money(v, c)}</span>
+                  <span><Money v={v} c={c} /></span>
                   {c === from && <small>{tx(language, "bozdurulacak", "to exchange", "tê guhertin")}</small>}
                 </button>
               ))}
@@ -166,11 +167,11 @@ export function FxExchangeModal({
           <label>
             {tx(language, "Bozdurulacak tutar", "Amount to exchange", "Meblağa ku tê guhertin")} ({from})
             <div className="amountCurrency">
-              <input type="number" min="0" step="any" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
+              <AmountInput value={amount} onValue={setAmount} placeholder="0.00" />
               {available > 0.004 && <button type="button" className="light compact" onClick={() => setAmount(String(Math.round(available * 100) / 100))}>{tx(language, "Tamamı", "All", "Hemû")}</button>}
             </div>
             <small className={`debtHint${overBalance ? " negative" : ""}`}>
-              {tx(language, "Kasada", "In kasa", "Di qaseyê de")}: {money(available, from)}
+              {tx(language, "Kasada", "In kasa", "Di qaseyê de")}: <Money v={available} c={from} />
               {overBalance ? ` · ${tx(language, "Tutar kasadaki bakiyeden büyük", "More than the kasa holds", "Ji balansê mezintir e")}` : ""}
             </small>
           </label>
@@ -183,11 +184,11 @@ export function FxExchangeModal({
             {ok ? (
               <>
                 <div className="fxFlow">
-                  <span className="out">{tx(language, "Kasadan çıkacak", "Leaves the kasa", "Ji qaseyê derdikeve")}: <b>{money(amountNum, from)}</b></span>
-                  <span className="in">{tx(language, "Kasaya girecek", "Enters the kasa", "Dikeve qaseyê")}: <b>{money(result, to)}</b></span>
+                  <span className="out">{tx(language, "Kasadan çıkacak", "Leaves the kasa", "Ji qaseyê derdikeve")}: <b><Money v={amountNum} c={from} /></b></span>
+                  <span className="in">{tx(language, "Kasaya girecek", "Enters the kasa", "Dikeve qaseyê")}: <b><Money v={result} c={to} /></b></span>
                 </div>
                 <small>
-                  {fxRateLabel(from, to, rateNum)} · {tx(language, "İşlemden sonra kasada", "After this the kasa holds", "Piştî vê di qaseyê de")}: {money(afterFrom, from)} · {money(afterTo, to)}
+                  {fxRateLabel(from, to, rateNum)} · {tx(language, "İşlemden sonra kasada", "After this the kasa holds", "Piştî vê di qaseyê de")}: <Money v={afterFrom} c={from} /> · <Money v={afterTo} c={to} />
                 </small>
               </>
             ) : tx(language, "Tutarı ve kuru girin.", "Enter the amount and the rate.", "Meblağ û kurê binivîsin.")}
@@ -269,10 +270,10 @@ export function FxConvertModal({
           <dt>{tx(language, "Kasa", "Cash account", "Qase")}</dt><dd>{localizeData(x.cashAccount, language)}</dd>
           <dt>{tx(language, "Tarih", "Date", "Tarîx")}</dt><dd>{date(x.date, language)}</dd>
           <dt>{tx(language, "Ana Başlık", "Main Category", "Sernavê Sereke")}</dt><dd>{localizeData(x.source, language) || "—"}</dd>
-          <dt>{tx(language, "Tutar", "Amount", "Meblağ")}</dt><dd className={x.kind === "expense" ? "negative" : "positive"}>{money(x.amount, x.currency)}</dd>
+          <dt>{tx(language, "Tutar", "Amount", "Meblağ")}</dt><dd className={x.kind === "expense" ? "negative" : "positive"}><Money v={x.amount} c={x.currency} /></dd>
           {converted && (
             <>
-              <dt>{tx(language, "İlk tutar", "Original amount", "Meblağa destpêkê")}</dt><dd>{money(x.originalAmount ?? 0, x.originalCurrency!)}</dd>
+              <dt>{tx(language, "İlk tutar", "Original amount", "Meblağa destpêkê")}</dt><dd><Money v={x.originalAmount ?? 0} c={x.originalCurrency!} /></dd>
               {x.fxRate != null && <><dt>{tx(language, "Kullanılan kur", "Rate used", "Kurê bikaranî")}</dt><dd>{fxRateLabel(x.originalCurrency!, x.currency, x.fxRate)}</dd></>}
             </>
           )}
@@ -286,7 +287,7 @@ export function FxConvertModal({
               </select>
             </label>
             <div className="fxResult">
-              {ok ? <>{money(x.amount, x.currency)} → <b>{money(result, to)}</b></> : tx(language, "Kuru girin.", "Enter the rate.", "Kurê binivîsin.")}
+              {ok ? <><Money v={x.amount} c={x.currency} /> → <b><Money v={result} c={to} /></b></> : tx(language, "Kuru girin.", "Enter the rate.", "Kurê binivîsin.")}
             </div>
             <RateField language={language} from={x.currency} to={to} rate={rate} setRate={setRate} suggested={suggested} />
           </div>
@@ -295,7 +296,7 @@ export function FxConvertModal({
           <button type="button" className="light" onClick={onClose}>{tx(language, "Vazgeç", "Cancel", "Betal")}</button>
           {converted ? (
             <button type="button" className="primary" disabled={busy} onClick={() => submit(true)}>
-              {tx(language, "Çevirmeyi geri al", "Undo conversion", "Guhertinê betal bike")} ({money(x.originalAmount ?? 0, x.originalCurrency!)})
+              {tx(language, "Çevirmeyi geri al", "Undo conversion", "Guhertinê betal bike")} (<Money v={x.originalAmount ?? 0} c={x.originalCurrency!} />)
             </button>
           ) : (
             <button type="button" className="primary" disabled={!ok || result <= 0 || busy} onClick={() => submit()}>{title}</button>

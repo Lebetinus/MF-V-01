@@ -11,7 +11,7 @@ import { RecordCommentsModal } from "./Comments";
 import { KasaDeleteModal, KasaEditModal, NewKasaModal, NO_WORKSPACE, parentWorkspaceOptions, workspaceOptions } from "./KasaManage";
 import { WorkspaceAccessModal, type AccessKasa } from "./WorkspaceAccess";
 import { tx, localizeData } from "../lib/i18n";
-import { combineByCurrency, date, money, moneyBreakdown, type ExchangeRates } from "../lib/finance";
+import { combineByCurrency, date, money, type ExchangeRates } from "../lib/finance";
 import type { CashAccountSummary, CashTransfer, FinanceNote, KasaSection, Kind, Language, RecordItem, RecordsView, UserAccount } from "../lib/types";
 import { notify } from "../lib/notify";
 import { DetailTableModal } from "./records/detailTable";
@@ -33,6 +33,7 @@ import {
 } from "./records/kasaCards";
 import { renderNewWorkspaceModal } from "./records/newWorkspace";
 import { renderLatestPanel } from "./records/latestPanel";
+import { MoneyList } from "./Money";
 
 // Tablo sütun düzeni: records/useColumnLayout.ts · satır sırası: records/useRowOrder.ts ·
 // kasa/çalışma alanı özetleri: records/useKasaSummaries.ts · Excel: records/excelIO.ts ·
@@ -644,7 +645,7 @@ export function Records({
           </button>
           <div className="kbDetailTitle">
             <h3>{localizeData(source, language)}</h3>
-            <small>{detailKasa ? `${detailKasa.w.name} · ` : ""}{tx(language, "Bakiye", "Balance", "Balans")}: <b>{moneyBreakdown(detailKasa?.k.totalByCurrency ?? {})}</b></small>
+            <small>{detailKasa ? `${detailKasa.w.name} · ` : ""}{tx(language, "Bakiye", "Balance", "Balans")}: <b><MoneyList by={detailKasa?.k.totalByCurrency ?? {}} /></b></small>
           </div>
           <div className="kbDetailActions">
             {kasaActions(source, true)}
@@ -683,11 +684,11 @@ export function Records({
                 <small>{tx(language, "Verilen borç gidere, geri alınan tahsilat gelire dahildir.", "Lent money counts as an expense, collections as income.", "Deynê hatî dayîn di mesrefê de, yê hatî standin di dahatê de tê hesibandin.")}</small>
                 <dl>
                   <dt>{tx(language, "Verilen borç", "Lent", "Deynê hatî dayîn")}</dt>
-                  <dd>{moneyBreakdown(debtStatus.lender.given)}</dd>
+                  <dd><MoneyList by={debtStatus.lender.given} /></dd>
                   <dt>{tx(language, "Geri alınan", "Collected", "Hatî standin")}</dt>
-                  <dd className="pos">{moneyBreakdown(debtStatus.lender.returned)}</dd>
+                  <dd className="pos"><MoneyList by={debtStatus.lender.returned} /></dd>
                   <dt>{tx(language, "Alacak", "Receivable", "Deynê ku tê standin")}</dt>
-                  <dd className="pos">{moneyBreakdown(debtStatus.lender.receivable)}</dd>
+                  <dd className="pos"><MoneyList by={debtStatus.lender.receivable} /></dd>
                 </dl>
               </div>
             )}
@@ -697,11 +698,11 @@ export function Records({
                 <small>{tx(language, "Alınan borç gelire, ödemeler gidere dahildir.", "Borrowed money counts as income, repayments as expenses.", "Deynê hatî girtin di dahatê de, dravdan di mesrefê de têne hesibandin.")}</small>
                 <dl>
                   <dt>{tx(language, "Alınan borç", "Borrowed", "Deynê hatî girtin")}</dt>
-                  <dd>{moneyBreakdown(debtStatus.borrower.borrowed)}</dd>
+                  <dd><MoneyList by={debtStatus.borrower.borrowed} /></dd>
                   <dt>{tx(language, "Ödenen", "Repaid", "Hatî dayîn")}</dt>
-                  <dd className="pos">{moneyBreakdown(debtStatus.borrower.repaid)}</dd>
+                  <dd className="pos"><MoneyList by={debtStatus.borrower.repaid} /></dd>
                   <dt>{tx(language, "Kalan borç", "Remaining debt", "Deynê mayî")}</dt>
-                  <dd className="neg">{moneyBreakdown(debtStatus.borrower.remaining)}</dd>
+                  <dd className="neg"><MoneyList by={debtStatus.borrower.remaining} /></dd>
                 </dl>
               </div>
             )}
@@ -729,12 +730,12 @@ export function Records({
             <span className="groupCount">({kasaPage ? cashWorkspaces.reduce((acc, w) => acc + w.count, 0) : records.length})</span>
           </b>
           <strong>
-            {moneyBreakdown(overallByCurrency)}
+            <MoneyList by={overallByCurrency} />
           </strong>
           {kasaPage && (
             <span className="groupInOut">
-              <span className="in">↗ {moneyBreakdown(overallInOut.inBy)}</span>
-              <span className="out">↘ {moneyBreakdown(overallInOut.outBy)}</span>
+              <span className="in">↗ <MoneyList by={overallInOut.inBy} /></span>
+              <span className="out">↘ <MoneyList by={overallInOut.outBy} /></span>
             </span>
           )}
         </button>
@@ -754,10 +755,10 @@ export function Records({
               >
                 <b>{w.name} <span className="groupCount" style={{ color: w.color }}>({w.count})</span></b>
                 <em className="groupKasaTag" style={{ background: `${w.color}22`, color: w.color }}>◆ {tx(language, "Çalışma alanı", "Workspace", "Qada xebatê")} · {w.allKasas.length} {tx(language, "kasa", "accounts", "qase")}{w.subs.length ? ` · ${w.subs.length} ${tx(language, "bölüm", "sections", "beş")}` : ""}</em>
-                <strong style={{ color: w.color }}>{moneyBreakdown(w.totalBy)}</strong>
+                <strong style={{ color: w.color }}><MoneyList by={w.totalBy} /></strong>
                 <span className="groupInOut">
-                  <span className="in">↗ {moneyBreakdown(w.inBy)}</span>
-                  <span className="out">↘ {moneyBreakdown(w.outBy)}</span>
+                  <span className="in">↗ <MoneyList by={w.inBy} /></span>
+                  <span className="out">↘ <MoneyList by={w.outBy} /></span>
                 </span>
               </button>
               {isSuperAdmin && (
@@ -798,7 +799,7 @@ export function Records({
             >
               <b>{localizeData(g.name, language)} <span className="groupCount">({g.count})</span></b>
               {g.kasas.length > 0 && <em className="groupKasaTag">▣ {g.kasas.map((n) => localizeData(n, language)).join(", ")}</em>}
-              <strong>{moneyBreakdown(g.totalByCurrency)}</strong>
+              <strong><MoneyList by={g.totalByCurrency} /></strong>
             </button>
             {!readOnly && source === g.name && (
               <button
@@ -830,7 +831,7 @@ export function Records({
                 >
                   <b>{w.name} <span className="groupCount" style={{ color: w.color }}>({w.count})</span></b>
                   <em className="groupKasaTag" style={{ background: `${w.color}22`, color: w.color }}>◆ {tx(language, "Çalışma alanı", "Workspace", "Qada xebatê")} · {w.kasas.length} {tx(language, "kasa", "accounts", "qase")}</em>
-                  <strong style={{ color: w.color }}>{moneyBreakdown(w.totalByCurrency)}</strong>
+                  <strong style={{ color: w.color }}><MoneyList by={w.totalByCurrency} /></strong>
                 </button>
               </div>
             ))}
@@ -852,7 +853,7 @@ export function Records({
                 }}
               >
                 <b>{localizeData(k.name, language)} <span className="groupCount">({k.count})</span></b>
-                <strong>{moneyBreakdown(k.totalByCurrency)}</strong>
+                <strong><MoneyList by={k.totalByCurrency} /></strong>
               </button>
               {kasaActions(k.name, activeKasa === k.name)}
             </div>
@@ -874,10 +875,10 @@ export function Records({
               >
                 <b>{s.name} <span className="groupCount" style={{ color: s.color }}>({s.count})</span></b>
                 <em className="groupKasaTag" style={{ background: `${s.color}22`, color: s.color }}>{activeSub === s.key ? "▾" : "▸"} {tx(language, "Bölüm", "Section", "Beş")} · {s.kasas.length} {tx(language, "kasa", "accounts", "qase")}</em>
-                <strong style={{ color: s.color }}>{moneyBreakdown(s.totalBy)}</strong>
+                <strong style={{ color: s.color }}><MoneyList by={s.totalBy} /></strong>
                 <span className="groupInOut">
-                  <span className="in">↗ {moneyBreakdown(s.inBy)}</span>
-                  <span className="out">↘ {moneyBreakdown(s.outBy)}</span>
+                  <span className="in">↗ <MoneyList by={s.inBy} /></span>
+                  <span className="out">↘ <MoneyList by={s.outBy} /></span>
                 </span>
               </button>
               {isSuperAdmin && (
@@ -965,10 +966,10 @@ export function Records({
           <strong>{selectedRows.length} {tx(language, "kayıt seçili", "records selected", "tomar hatine hilbijartin")}</strong>
           <span className="selectionTotals">
             {selectedRows.some((x) => x.kind !== "expense") && (
-              <em className="positive">{tx(language, "Gelir", "Income", "Dahat")}: {moneyBreakdown(combineByCurrency([{ rows: selectedRows.filter((x) => x.kind !== "expense") }]))}</em>
+              <em className="positive">{tx(language, "Gelir", "Income", "Dahat")}: <MoneyList by={combineByCurrency([{ rows: selectedRows.filter((x) => x.kind !== "expense") }])} /></em>
             )}
             {selectedRows.some((x) => x.kind === "expense") && (
-              <em className="negative">{tx(language, "Gider", "Expense", "Mesref")}: {moneyBreakdown(combineByCurrency([{ rows: selectedRows.filter((x) => x.kind === "expense") }]))}</em>
+              <em className="negative">{tx(language, "Gider", "Expense", "Mesref")}: <MoneyList by={combineByCurrency([{ rows: selectedRows.filter((x) => x.kind === "expense") }])} /></em>
             )}
           </span>
           <button type="button" className="light" onClick={() => exportExcel(selectedRows, "-secili")}>
@@ -1011,7 +1012,7 @@ export function Records({
                   <h3>
                     {tx(language, "Gelirler", "Income", "Dahat")}
                     <strong className="positive">
-                      {moneyBreakdown(combineByCurrency([{ rows: kasaIncomeRows.filter((x) => !isStatExcluded(x)) }]))}
+                      <MoneyList by={combineByCurrency([{ rows: kasaIncomeRows.filter((x) => !isStatExcluded(x)) }])} />
                     </strong>
                   </h3>
                   <small>
@@ -1033,7 +1034,7 @@ export function Records({
                   <h3>
                     {tx(language, "Giderler", "Expenses", "Mesref")}
                     <strong className="negative">
-                      {moneyBreakdown(combineByCurrency([{ rows: kasaExpenseRows.filter((x) => !isStatExcluded(x)) }]))}
+                      <MoneyList by={combineByCurrency([{ rows: kasaExpenseRows.filter((x) => !isStatExcluded(x)) }])} />
                     </strong>
                   </h3>
                   <small>

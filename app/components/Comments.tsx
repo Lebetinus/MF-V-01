@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { Title } from "./shared";
 import { tx, localizeData, nav } from "../lib/i18n";
-import { date, money } from "../lib/finance";
+import { date } from "../lib/finance";
 import type { Language, RecordComment, RecordItem } from "../lib/types";
 import { notify } from "../lib/notify";
+import { Money } from "./Money";
 
 const REACTION_EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -207,7 +208,7 @@ function CreateCommentModal({
               <strong>{localizeData(chosen.source, language)}</strong>
               <small>{date(chosen.date, language)} · {kindLabel(chosen.kind)}{chosen.cashAccount ? ` · ${chosen.cashAccount}` : ""}</small>
             </div>
-            <span className="amount">{money(chosen.amount, chosen.currency)}</span>
+            <span className="amount"><Money v={chosen.amount} c={chosen.currency} /></span>
             <button type="button" className="light compact" onClick={() => setRecordId(null)}>{tx(language, "Değiştir", "Change", "Biguherîne")}</button>
           </div>
         ) : (
@@ -229,7 +230,7 @@ function CreateCommentModal({
                       <strong>{localizeData(r.source, language)}</strong>
                       <small>{date(r.date, language)} · {kindLabel(r.kind)}{r.cashAccount ? ` · ${r.cashAccount}` : ""}</small>
                     </span>
-                    <span className="amount">{money(r.amount, r.currency)}</span>
+                    <span className="amount"><Money v={r.amount} c={r.currency} /></span>
                   </button>
                 ))
               )}
@@ -566,7 +567,7 @@ export function Comments({ language, records = [], onRead }: { language: Languag
                       {hasUnread && <span className="commentUnreadDot" title={tx(language, "Okunmadı", "Unread", "Nexwendî")} />}
                       {localizeData(record.source, language)}
                     </strong>
-                    <span className="amount">{money(record.amount, record.currency)}</span>
+                    <span className="amount"><Money v={record.amount} c={record.currency} /></span>
                   </span>
                   <small>
                     {date(record.date, language)} · {nav.find((n) => n.id === record.kind)?.label[language] ?? record.kind}
