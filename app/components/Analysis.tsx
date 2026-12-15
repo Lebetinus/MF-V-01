@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { PersonChip } from "./shared";
 import { localizeData, tx } from "../lib/i18n";
 import { combineByCurrency, date, money, moneyBreakdown, toUsd } from "../lib/finance";
-import { isDebtLeg } from "../lib/debts";
+import { isStatExcluded } from "../lib/debts";
 import { makeIsTransferLeg } from "../lib/transfers";
 import type { CashTransfer, Language, Page, RecordItem } from "../lib/types";
 
@@ -93,8 +93,8 @@ export function Analysis({
 
   // Kasa aktarımları (iki taraf: gönderende gider, alanda gelir) gelir/gider toplamlarına girmez, bakiyelere girer (bkz. lib/transfers).
   const isTransferLeg = useMemo(() => makeIsTransferLeg(cashTransfers), [cashTransfers]);
-  const inc = useMemo(() => records.filter((x) => x.kind === "income" && !isDebtLeg(x) && !isTransferLeg(x)), [records, isTransferLeg]);
-  const exp = useMemo(() => records.filter((x) => x.kind === "expense" && !isDebtLeg(x) && !isTransferLeg(x)), [records, isTransferLeg]);
+  const inc = useMemo(() => records.filter((x) => x.kind === "income" && !isStatExcluded(x) && !isTransferLeg(x)), [records, isTransferLeg]);
+  const exp = useMemo(() => records.filter((x) => x.kind === "expense" && !isStatExcluded(x) && !isTransferLeg(x)), [records, isTransferLeg]);
   const missingRate = records.some((x) => x.amount !== 0 && toUsd(x.amount, x.currency, exchangeRates) === null);
 
   const withData = (k: string) => inc.some((x) => monthOf(x) === k) || exp.some((x) => monthOf(x) === k);

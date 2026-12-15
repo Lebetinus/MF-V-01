@@ -75,8 +75,8 @@ export function debtTooltip(x: RecordItem, language: Language, allRecords: Recor
     `${tx(language, "Kalan", "Remaining", "Mayî")}: ${money(pair.outstanding, pair.currency)}`,
     ...(pair.external ? [tx(language, "Sistem dışı kasa / proje", "Kasa / project outside the system", "Qase / projeya derveyî sîstemê") + (pair.people.length ? ` · ${tx(language, "Alan", "Received by", "Wergir")}: ${pair.people.join(", ")}` : "")] : []),
     lenderSide
-      ? tx(language, "Borç veren kasanın kaydı: bakiyeye girer, gelir/gider istatistiğine girmez.", "Lender-side record: affects the balance, not income/expense statistics.", "Qeyda deyndêr: dikeve balansê, nakeve statîstîka dahat/mesrefê.")
-      : tx(language, "Borç alan kasanın kaydı: bakiyeye ve gelir/gider istatistiğine girer.", "Borrower-side record: counts in the balance and income/expense statistics.", "Qeyda deyndar: dikeve balans û statîstîka dahat/mesrefê."),
+      ? tx(language, "Borç veren kasanın kaydı: bakiyeye ve gelir/gider toplamına girer.", "Lender-side record: counts in the balance and income/expense totals.", "Qeyda deyndêr: dikeve balans û statîstîka dahat/mesrefê.")
+      : tx(language, "Borç alan kasanın kaydı: bakiyeye ve gelir/gider toplamına girer.", "Borrower-side record: counts in the balance and income/expense totals.", "Qeyda deyndar: dikeve balans û statîstîka dahat/mesrefê."),
   ].join("\n");
 }
 export function columnLabel(id: ColumnId, language: Language): string {

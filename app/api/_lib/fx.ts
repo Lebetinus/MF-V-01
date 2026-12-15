@@ -10,7 +10,7 @@ import { transferForRecord } from "./transfers";
 // Döviz işlemleri. İki iş yapar:
 //  1. Döviz bozdur (kasa içi): bir kasada bir para biriminden ötekine geçiş. Tek işlemde İKİ kayıt yazılır ve
 //     birbirine bağlanır (fxLinkId): verilen birimde "out" gider + alınan birimde "in" gelir. İkisi de bakiyeye girer,
-//     gelir/gider istatistiğine girmez (istemci: app/lib/debts.ts isDebtLeg). Alınan kayıtta çevrilen tutar, birimi ve
+//     gelir/gider istatistiğine girmez (istemci: app/lib/debts.ts isStatExcluded). Alınan kayıtta çevrilen tutar, birimi ve
 //     kur bilgi olarak durur. Bir tarafı silmek ikisini birlikte siler.
 //  2. Kaydı çevir ("Dolara çevir"): var olan normal bir gelir / giderin tutarı ve para birimi kurla çevrilir; eski
 //     tutar, birimi ve kur kayıtta bilgi olarak kalır (originalAmount / originalCurrency / fxRate). Geri alınabilir.

@@ -8,7 +8,7 @@ import { DetailTableModal } from "./records/detailTable";
 import { RecordViewPanel } from "./records/RecordViewPanel";
 import { tx, localizeData } from "../lib/i18n";
 import { combineByCurrency, date, money, moneyBreakdown } from "../lib/finance";
-import { isDebtLeg } from "../lib/debts";
+import { isStatExcluded } from "../lib/debts";
 import type { CashAccountSummary, Kind, Language, RecordItem } from "../lib/types";
 
 // Tüm Kasa Hareketleri: kullanıcının görebildiği tüm kasalardaki gelir ve gider kayıtları tek bir tabloda, en yeni önce.
@@ -111,8 +111,8 @@ export function RecentMovements({
       : list.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   }, [records, from, to, kasa, kind, currency, needle, sortMode]);
 
-  const incomeRows = rows.filter((x) => x.kind === "income" && !isDebtLeg(x));
-  const expenseRows = rows.filter((x) => x.kind === "expense" && !isDebtLeg(x));
+  const incomeRows = rows.filter((x) => x.kind === "income" && !isStatExcluded(x));
+  const expenseRows = rows.filter((x) => x.kind === "expense" && !isStatExcluded(x));
   const kasaCount = new Set(rows.map((x) => x.cashAccount)).size;
   const shown = rows.slice(0, limit);
   const activeFilters = [period !== "30d", kasa, kind, currency, needle].filter(Boolean).length;

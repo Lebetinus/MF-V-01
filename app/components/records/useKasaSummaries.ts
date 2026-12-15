@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { isDebtLeg } from "../../lib/debts";
+import { isStatExcluded } from "../../lib/debts";
 import { combineByCurrency, total } from "../../lib/finance";
 import type { CashAccountSummary, KasaSection, Kind, Language, RecordItem, RecordsView } from "../../lib/types";
 import { NO_WORKSPACE, noWorkspaceLabel, workspaceKeyOf } from "../KasaManage";
@@ -88,7 +88,7 @@ export function useKasaSummaries({
   const overallInOut = useMemo(
     () =>
       kasaPage
-        ? { inBy: combineByCurrency([{ rows: kasaIncome.filter((x) => !isDebtLeg(x)) }]), outBy: combineByCurrency([{ rows: kasaExpense.filter((x) => !isDebtLeg(x)) }]) }
+        ? { inBy: combineByCurrency([{ rows: kasaIncome.filter((x) => !isStatExcluded(x)) }]), outBy: combineByCurrency([{ rows: kasaExpense.filter((x) => !isStatExcluded(x)) }]) }
         : { inBy: combineByCurrency([{ rows: records }]), outBy: {} as Record<string, number> },
     [records, kasaPage, kasaIncome, kasaExpense],
   );
@@ -117,8 +117,8 @@ export function useKasaSummaries({
         name,
         kind: "kasa",
         count: inc.length + exp.length,
-        totalInByCurrency: combineByCurrency([{ rows: inc.filter((x) => !isDebtLeg(x)) }]),
-        totalOutByCurrency: combineByCurrency([{ rows: exp.filter((x) => !isDebtLeg(x)) }]),
+        totalInByCurrency: combineByCurrency([{ rows: inc.filter((x) => !isStatExcluded(x)) }]),
+        totalOutByCurrency: combineByCurrency([{ rows: exp.filter((x) => !isStatExcluded(x)) }]),
         totalByCurrency: combineByCurrency([{ rows: inc }, { rows: exp, sign: -1 }]),
         inc,
         exp,
@@ -133,8 +133,8 @@ export function useKasaSummaries({
     // ve toplamları üst alana dahil edilir.
     const calc = (kasas: Card[]) => ({
       count: kasas.reduce((a, k) => a + k.count, 0),
-      inBy: combineByCurrency(kasas.map((k) => ({ rows: k.inc.filter((x) => !isDebtLeg(x)) }))),
-      outBy: combineByCurrency(kasas.map((k) => ({ rows: k.exp.filter((x) => !isDebtLeg(x)) }))),
+      inBy: combineByCurrency(kasas.map((k) => ({ rows: k.inc.filter((x) => !isStatExcluded(x)) }))),
+      outBy: combineByCurrency(kasas.map((k) => ({ rows: k.exp.filter((x) => !isStatExcluded(x)) }))),
       totalBy: combineByCurrency([...kasas.map((k) => ({ rows: k.inc })), ...kasas.map((k) => ({ rows: k.exp, sign: -1 }))]),
     });
     const known = new Set(buckets.map((b) => b.key));
