@@ -58,7 +58,8 @@ export async function importRecordsExcel(
     source,
     records,
     onImport,
-  }: { language: Language; kind: Kind; source: string; records: RecordItem[]; onImport: (rows: Omit<RecordItem, "id">[]) => void },
+    confirmImport,
+  }: { language: Language; kind: Kind; source: string; records: RecordItem[]; onImport: (rows: Omit<RecordItem, "id">[]) => void; confirmImport: (message: string) => Promise<boolean> },
 ) {
   if (!file) return;
   try {
@@ -147,7 +148,7 @@ export async function importRecordsExcel(
       records.some((existing) => existing.date === x.date && existing.amount === x.amount && existing.currency === x.currency && existing.source === x.source),
     ).length;
     if (duplicateCount > 0) {
-      const proceed = window.confirm(
+      const proceed = await confirmImport(
         tx(
           language,
           `İçe aktarılacak ${imported.length} kayıttan ${duplicateCount} tanesi mevcut kayıtlarla aynı tarih, tutar ve başlığa sahip. Yine de içe aktarmak istiyor musunuz?`,

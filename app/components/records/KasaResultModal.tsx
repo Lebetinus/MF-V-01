@@ -23,7 +23,7 @@ export type KasaReportData = {
 };
 
 // Bir kasanın gelir ve gider kayıtları (kasa bakiyesi = gelir − gider, tüm kayıtlar). Gelir/gider toplamlarına
-// borç veren tarafın borç kayıtları (lent / collected) girmez; bakiyeye girer (bkz. app/lib/debts.ts).
+// döviz bozdurma kayıtları girmez; bakiyeye girer (bkz. app/lib/debts.ts).
 export function computeKasaReportData(name: string, allRecords: RecordItem[]): KasaReportData {
   const incomeRows = allRecords.filter((x) => x.kind === "income" && x.cashAccount === name).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   const expenseRows = allRecords.filter((x) => x.kind === "expense" && x.cashAccount === name).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);

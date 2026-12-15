@@ -163,7 +163,7 @@ export function AreaDetails({
       <div className="adHead">
         <div>
           <h2>{tx(language, "Kasa-Gelir-Gider Detayları", "Cash-Income-Expense Details", "Hûrguliyên Qase-Dahat-Mesref")}</h2>
-          <p>{tx(language, "Dönemi, çalışma alanı, bölüm ve kasaları seçin. Kasaya giren her para gelir, çıkan her para gider sayılır (alınan borç ve borç geri ödemesi dahil); borç veren kasanın verdiği borç ve geri aldığı tahsilat gelir/gidere girmez, yalnız bakiyeye girer.", "Pick the period, workspaces, sections and cash accounts. Every amount entering a cash account counts as income and every amount leaving it as expense (borrowed money and repayments included); money a lending kasa lends and collects back is not income/expense, it only moves the balance.", "Dem, qad, beş û qaseyan hilbijêre. Her pereyê dikeve qaseyê dahat e, her pereyê derdikeve mesref e (deynê hatî girtin û vegerandin jî tê de); deynê qaseya deyndêr dide û distîne nakeve dahat/mesrefê, tenê balansê diguherîne.")}</p>
+          <p>{tx(language, "Dönemi, çalışma alanı, bölüm ve kasaları seçin. Kasaya giren her para gelir, çıkan her para gider sayılır (verilen ve alınan borçlar, borç ödemeleri ve tahsilatlar dahil).", "Pick the period, workspaces, sections and cash accounts. Every amount entering a cash account counts as income and every amount leaving it as expense (lent and borrowed money, repayments and collections included).", "Dem, qad, beş û qaseyan hilbijêre. Her pereyê dikeve qaseyê dahat e, her pereyê derdikeve mesref e (deynê hatî dayîn û girtin, vegerandin û standin jî tê de).")}</p>
         </div>
       </div>
 
