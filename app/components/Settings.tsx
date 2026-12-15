@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Title, DeleteConfirmModal } from "./shared";
+import { Title, ConfirmModal, DeleteConfirmModal } from "./shared";
 import { parentWorkspaceOptions } from "./KasaManage";
 import { tx, kbGroupLogo } from "../lib/i18n";
 import { defaultTypography, typographyNames, colorSwatches } from "../lib/typography";
@@ -86,6 +86,9 @@ export function Settings({
   const [dbProgress, setDbProgress] = useState<{ label: string; percent: number | null } | null>(null);
   // İçe aktarma tüm mali veriyi değiştirir: sunucu süper adminin şifresini yeniden doğrular.
   const [dbPassword, setDbPassword] = useState("");
+  // Geri yükleme iki adımlıdır: önce dosya seçilir, "Geri Yükle" ile uygulamanın kendi onay penceresi açılır.
+  const [restoreFile, setRestoreFile] = useState<File | null>(null);
+  const [restoreConfirm, setRestoreConfirm] = useState<{ file: File; legacyPayload: Record<string, unknown> | null; question: string } | null>(null);
 
   // Yazı ayarları dışarıdan değişince (ör. ilk yükleme) taslak da güncellenir; render sırasında.
   const [typographySeen, setTypographySeen] = useState(typography);
@@ -256,7 +259,8 @@ export function Settings({
     setDbBusy(false);
   }
 
-  async function restoreDatabase(file?: File) {
+  // Seçilen dosyayı denetler ve onay penceresini açar; asıl geri yükleme onaydan sonra runRestore ile başlar.
+  async function prepareRestore(file: File | null) {
     if (!file) return;
     if (!dbPassword) {
       notify(needPasswordMessage);
@@ -288,8 +292,10 @@ export function Settings({
           `The backup "${file.name}" will be restored. ALL current data (users, cash accounts, records, lists, notes, settings) will be replaced with the backup's and everyone will be signed out. A backup of the current data is downloaded first. Continue?`,
           `Tomara "${file.name}" dê were vegerandin. HEMÛ daneyên heyî (bikarhêner, qase, qeyd, lîste, nîşe, mîheng) dê werin jêbirin û bi yên tomarê werin guhertin, û hemû kes dê ji danişînê derkevin. Pêşî tomara daneyên heyî dê bixweber were daxistin. Bidomîne?`,
         );
-    if (!window.confirm(question)) return;
+    setRestoreConfirm({ file, legacyPayload, question });
+  }
 
+  async function runRestore(file: File, legacyPayload: Record<string, unknown> | null) {
     setDbBusy(true);
     try {
       // Güvenlik için önce mevcut verinin yedeği: alınamazsa geri yükleme yapılmaz.
@@ -318,6 +324,7 @@ export function Settings({
       }
       setDbProgress({ label: tx(language, "Tamamlandı. Sayfa yenileniyor…", "Done. Reloading the page…", "Qediya. Rûpel tê nûvekirin…"), percent: 100 });
       setDbPassword("");
+      setRestoreFile(null);
       notify(
         legacyPayload
           ? tx(language, "Veriler içe aktarıldı. Sayfa yenileniyor.", "Data imported. Reloading the page.", "Daneyên hatin têxistin. Rûpel tê nûvekirin.")
@@ -571,19 +578,37 @@ export function Settings({
               <button type="button" className="light" disabled={dbBusy} onClick={exportDatabase}>
                 ⇩ {tx(language, "Yedek Al", "Back Up", "Tomar Bike")}
               </button>
-              <label className={`light fileButton${dbBusy ? " disabled" : ""}`}>
-                ⇧ {tx(language, "Yedekten Geri Yükle", "Restore from Backup", "Ji Tomarê Vegerîne")}
-                <input
-                  hidden
-                  type="file"
-                  accept=".gz,.json,application/gzip,application/json"
-                  disabled={dbBusy}
-                  onChange={(e) => {
-                    restoreDatabase(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
+            </div>
+            <div className="restorePicker">
+              <b>{tx(language, "Yedekten Geri Yükle", "Restore from Backup", "Ji Tomarê Vegerîne")}</b>
+              <div className="databaseActions">
+                <label className={`light fileButton${dbBusy ? " disabled" : ""}`}>
+                  📄 {restoreFile ? tx(language, "Başka dosya seç", "Choose another file", "Pelekî din hilbijêre") : tx(language, "Yedek dosyası seç", "Choose backup file", "Pelê tomarê hilbijêre")}
+                  <input
+                    hidden
+                    type="file"
+                    accept=".gz,.json,application/gzip,application/json"
+                    disabled={dbBusy}
+                    onChange={(e) => {
+                      // Yalnız dosya seçilir; yükleme "Geri Yükle" düğmesiyle başlar.
+                      setRestoreFile(e.target.files?.[0] ?? null);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {restoreFile && (
+                  <span className="restoreFileName" title={restoreFile.name}>
+                    {restoreFile.name}
+                    <small>{(restoreFile.size / 1024 / 1024).toFixed(1)} MB</small>
+                    <button type="button" disabled={dbBusy} aria-label={tx(language, "Seçimi kaldır", "Clear selection", "Hilbijartinê rake")} onClick={() => setRestoreFile(null)}>
+                      ×
+                    </button>
+                  </span>
+                )}
+                <button type="button" className="dangerButton" disabled={dbBusy || !restoreFile} onClick={() => void prepareRestore(restoreFile)}>
+                  ⇧ {tx(language, "Geri Yükle", "Restore", "Vegerîne")}
+                </button>
+              </div>
             </div>
             {dbProgress && (
               <div className="dbProgress" role="status" aria-live="polite">
@@ -595,6 +620,21 @@ export function Settings({
                   <i style={dbProgress.percent !== null ? { width: `${dbProgress.percent}%` } : undefined} />
                 </div>
               </div>
+            )}
+            {restoreConfirm && (
+              <ConfirmModal
+                language={language}
+                danger
+                title={tx(language, "Yedekten geri yüklensin mi?", "Restore from backup?", "Ji tomarê were vegerandin?")}
+                message={restoreConfirm.question}
+                confirmLabel={tx(language, "Evet, geri yükle", "Yes, restore", "Erê, vegerîne")}
+                onClose={() => setRestoreConfirm(null)}
+                onConfirm={() => {
+                  const { file, legacyPayload } = restoreConfirm;
+                  setRestoreConfirm(null);
+                  void runRestore(file, legacyPayload);
+                }}
+              />
             )}
             <small className="databaseHint">
               {tx(

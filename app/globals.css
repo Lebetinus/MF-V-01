@@ -5305,3 +5305,12 @@ small.amountOrig { display: block; font-size: 10.5px; font-weight: 500; color: v
 .recentKind.income { background: #dff5ed; color: #0b5d34; }
 .recentKind.expense { background: #fbe9ee; color: #8b1e3f; }
 .recentMore { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; color: var(--muted); }
+
+/* Ayarlar > Veri: yedekten geri yükleme önce dosya seçer, sonra "Geri Yükle" ile onay penceresini açar. */
+.restorePicker { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e7eaef; }
+.restorePicker > b { display: block; margin-bottom: 8px; font-size: 12px; color: #586272; }
+.restorePicker .databaseActions { align-items: center; }
+.restoreFileName { display: inline-flex; align-items: center; gap: 8px; max-width: 360px; padding: 7px 10px; border: 1px solid #dfe5ee; border-radius: 8px; background: #f6f8fb; font-size: 12px; font-weight: 700; color: #1d2735; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.restoreFileName small { color: var(--muted); font-weight: 600; }
+.restoreFileName button { border: 0; background: none; color: #8a93a3; font-size: 16px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.dangerButton:disabled { opacity: 0.5; cursor: not-allowed; }
