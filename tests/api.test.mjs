@@ -408,32 +408,21 @@ test("report files: an Excel report is stored as the file itself, listed without
   assert.equal((await call("GET", `/api/report-files/${openFile.id}`, { cookie: adminCookie })).status, 404);
 });
 
-test("records: the subject (Konu) is saved, listed, kept by partial edits and changed on request", async () => {
+test("records: the removed subject (Konu) field is ignored, so an older open page still saves", async () => {
   const created = await call("POST", "/api/records", {
     cookie: adminCookie,
-    body: { kind: "expense", date: "2026-02-02", source: `${RUN_TAG}_subjectTitle`, subject: "Ofis kirası", amount: 5, currency: "USD", cashAccount: `${RUN_TAG}_kasa` },
+    body: { kind: "expense", date: "2026-02-02", source: `${RUN_TAG}_subjectGone`, subject: "Ofis kirası", detail: "Ofis kirası", amount: 5, currency: "USD", cashAccount: `${RUN_TAG}_kasa` },
   });
   assert.equal(created.status, 201);
   const rec = created.json.record;
   createdRecordIds.push(rec.id);
-  assert.equal(rec.subject, "Ofis kirası");
-  const noSubject = await call("POST", "/api/records", {
-    cookie: adminCookie,
-    body: { kind: "expense", date: "2026-02-02", source: `${RUN_TAG}_subjectNone`, amount: 1, currency: "USD", cashAccount: `${RUN_TAG}_kasa` },
-  });
-  assert.equal(noSubject.status, 201);
-  createdRecordIds.push(noSubject.json.record.id);
-  assert.equal(noSubject.json.record.subject, "", "older clients without a subject still save");
-
-  const note = await call("PUT", `/api/records/${rec.id}`, { cookie: adminCookie, body: { note: "x" } });
-  assert.equal(note.status, 200);
-  assert.equal(note.json.record.subject, "Ofis kirası", "a partial edit keeps the subject");
-  const change = await call("PUT", `/api/records/${rec.id}`, { cookie: adminCookie, body: { subject: "Depo kirası" } });
-  assert.equal(change.json.record.subject, "Depo kirası");
+  assert.equal(rec.detail, "Ofis kirası");
+  assert.equal("subject" in rec, false);
+  const edit = await call("PUT", `/api/records/${rec.id}`, { cookie: adminCookie, body: { subject: "Depo kirası", note: "x" } });
+  assert.equal(edit.status, 200);
+  assert.equal("subject" in edit.json.record, false);
   const listed = (await call("GET", "/api/records", { cookie: adminCookie })).json.records.find((r) => r.id === rec.id);
-  assert.equal(listed.subject, "Depo kirası");
-  const tooLong = await call("PUT", `/api/records/${rec.id}`, { cookie: adminCookie, body: { subject: "x".repeat(201) } });
-  assert.equal(tooLong.status, 400);
+  assert.equal("subject" in listed, false);
 });
 
 test("attachments: an expense-detail file keeps its role through create, list and an edit by ref", async () => {

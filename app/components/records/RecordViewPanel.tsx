@@ -26,7 +26,6 @@ export function RecordViewPanel({ language, record: x, canEdit, inline, onClose,
   const kindLabel = x.kind === "income" ? tx(language, "Gelir", "Income", "Dahat") : tx(language, "Gider", "Expense", "Mesref");
   const tableRows = (x.detailTable?.length ?? 0) > 1 ? x.detailTable!.length - 1 : 0;
   const rows: [string, string][] = [
-    [tx(language, "Konu", "Subject", "Mijar"), x.subject ?? ""],
     [tx(language, "Kasa", "Cash account", "Qase"), x.cashAccount],
     [tx(language, "Kişi", "Person", "Kes"), x.person],
     [tx(language, "Birim", "Unit", "Yekîne"), x.project],

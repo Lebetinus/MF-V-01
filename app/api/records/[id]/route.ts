@@ -107,7 +107,6 @@ export const PUT = withErrorHandling<{ params: Promise<{ id: string }> }>(async 
         amount: payload.amount ?? old.amount,
         currency: payload.currency ?? old.currency,
         project: payload.project ?? old.project,
-        subject: payload.subject ?? old.subject,
         tags: payload.tags ?? old.tags,
         link: payload.link ?? old.link,
         cashAccount,
