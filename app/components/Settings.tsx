@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Title, DeleteConfirmModal } from "./shared";
+import { Title, ConfirmModal, DeleteConfirmModal } from "./shared";
 import { parentWorkspaceOptions } from "./KasaManage";
 import { tx, kbGroupLogo } from "../lib/i18n";
 import { defaultTypography, typographyNames, colorSwatches } from "../lib/typography";
@@ -86,6 +86,12 @@ export function Settings({
   const [dbProgress, setDbProgress] = useState<{ label: string; percent: number | null } | null>(null);
   // İçe aktarma tüm mali veriyi değiştirir: sunucu süper adminin şifresini yeniden doğrular.
   const [dbPassword, setDbPassword] = useState("");
+  // Geri yükleme iki adımlıdır: önce dosya seçilir, "Geri Yükle" ile uygulamanın kendi onay penceresi açılır.
+  const [restoreFile, setRestoreFile] = useState<File | null>(null);
+  const [restoreConfirm, setRestoreConfirm] = useState<{ file: File; legacyPayload: Record<string, unknown> | null; question: string } | null>(null);
+  // Ön yedek tarayıcının sıradan indirmesiyle kaydedildiyse (kayıt yeri sorulamayan tarayıcılar), kullanıcı dosyayı
+  // kaydettiğini onaylayana kadar geri yükleme bekler; resolve(true) = devam, resolve(false) = vazgeç.
+  const [savedWait, setSavedWait] = useState<{ name: string; blob: Blob; resolve: (go: boolean) => void } | null>(null);
 
   // Yazı ayarları dışarıdan değişince (ör. ilk yükleme) taslak da güncellenir; render sırasında.
   const [typographySeen, setTypographySeen] = useState(typography);
@@ -177,9 +183,32 @@ export function Settings({
     return info.error || dbErrorMessage;
   }
 
-  // Tam veritabanı yedeğini (.json.gz) indirir; başarılıysa true döner. İlerleme panelde gösterilir:
-  // sunucu yedeği hazırlarken belirsiz çubuk, ardından inen baytlara göre yüzde.
-  async function downloadBackup(step = ""): Promise<boolean> {
+  // Geri yüklemeden önceki güvenlik yedeğinin nereye kaydedileceği. Destekleyen tarayıcılarda (Chrome, Edge) kayıt yeri
+  // önce sorulur ve dosya oraya yazılır; desteklemeyenlerde sıradan indirme kullanılır. null = kullanıcı vazgeçti.
+  type BackupTarget = { kind: "picker"; handle: FileSystemFileHandle } | { kind: "download" };
+  async function pickBackupTarget(): Promise<BackupTarget | null> {
+    const picker = (window as unknown as { showSaveFilePicker?: (o: object) => Promise<FileSystemFileHandle> }).showSaveFilePicker;
+    if (typeof picker !== "function") return { kind: "download" };
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+    try {
+      const handle = await picker.call(window, {
+        suggestedName: `mfv01-geri-yukleme-oncesi-${stamp}.json.gz`,
+        types: [{ description: tx(language, "Veritabanı yedeği", "Database backup", "Tomara danegehê"), accept: { "application/gzip": [".gz"] } }],
+      });
+      return { kind: "picker", handle };
+    } catch (error) {
+      if ((error as { name?: string })?.name === "AbortError") return null;
+      // Güvenlik kısıtı vb. yüzden pencere açılamadıysa sıradan indirmeye düşülür.
+      return { kind: "download" };
+    }
+  }
+
+  // Tam veritabanı yedeğini (.json.gz) indirir; başarılıysa adını ve içeriğini döner. İlerleme panelde gösterilir:
+  // sunucu yedeği hazırlarken belirsiz çubuk, ardından inen baytlara göre yüzde. target "picker" ise dosya kullanıcının
+  // önceden seçtiği yere yazılır ve yazma bitene kadar beklenir.
+  async function downloadBackup(step = "", target: BackupTarget = { kind: "download" }): Promise<{ name: string; blob: Blob } | null> {
     setDbProgress({ label: step + tx(language, "Yedek hazırlanıyor…", "Preparing the backup…", "Tomar tê amadekirin…"), percent: null });
     const response = await fetch("/api/database/backup", {
       method: "POST",
@@ -188,7 +217,7 @@ export function Settings({
     });
     if (!response.ok) {
       notify(dbErrorText(await response.json().catch(() => ({}))));
-      return false;
+      return null;
     }
     const name =
       /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1] ??
@@ -214,8 +243,20 @@ export function Settings({
       setDbProgress({ label: downloading, percent: null });
       blob = await response.blob();
     }
+    if (target.kind === "picker") {
+      setDbProgress({ label: step + tx(language, "Yedek seçtiğiniz yere kaydediliyor…", "Saving the backup to the chosen location…", "Tomar li cihê hilbijartî tê tomarkirin…"), percent: null });
+      try {
+        const writable = await target.handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+      } catch {
+        notify(tx(language, "Yedek seçilen yere kaydedilemedi.", "The backup could not be saved to the chosen location.", "Tomar li cihê hilbijartî nehat tomarkirin."));
+        return null;
+      }
+      return { name: target.handle.name, blob };
+    }
     downloadBlob(blob, name);
-    return true;
+    return { name, blob };
   }
 
   // fetch yükleme ilerlemesini bildirmez; geri yükleme dosyası bu yüzden XMLHttpRequest ile gönderilir.
@@ -256,7 +297,8 @@ export function Settings({
     setDbBusy(false);
   }
 
-  async function restoreDatabase(file?: File) {
+  // Seçilen dosyayı denetler ve onay penceresini açar; asıl geri yükleme onaydan sonra runRestore ile başlar.
+  async function prepareRestore(file: File | null) {
     if (!file) return;
     if (!dbPassword) {
       notify(needPasswordMessage);
@@ -278,25 +320,46 @@ export function Settings({
     const question = legacyPayload
       ? tx(
           language,
-          `"${file.name}" eski biçimde bir dışa aktarım. Yalnız kayıt/arşiv/not/rapor verisi yüklenecek ve mevcut kayıt/arşiv/not/rapor verisinin yerine geçecek. Önce mevcut verinin yedeği otomatik olarak indirilecek. Devam edilsin mi?`,
-          `"${file.name}" is an old-format export. Only record/archive/note/report data will be loaded, replacing the current record/archive/note/report data. A backup of the current data is downloaded first. Continue?`,
+          `"${file.name}" eski biçimde bir dışa aktarım. Yalnız kayıt/arşiv/not/rapor verisi yüklenecek ve mevcut kayıt/arşiv/not/rapor verisinin yerine geçecek. Önce mevcut verinin yedeği kaydedilecek; geri yükleme ancak yedek kaydedildikten sonra başlar. Devam edilsin mi?`,
+          `"${file.name}" is an old-format export. Only record/archive/note/report data will be loaded, replacing the current record/archive/note/report data. A backup of the current data is saved first; the restore starts only after it is saved. Continue?`,
           `"${file.name}" derxistineke bi şêwaza kevn e. Tenê daneyên qeyd/arşîv/nîşe/rapor dê werin barkirin û dê şûna yên heyî bigirin. Pêşî tomara daneyên heyî dê bixweber were daxistin. Bidomîne?`,
         )
       : tx(
           language,
-          `"${file.name}" yedeği geri yüklenecek. Mevcut TÜM veriler (kullanıcılar, kasalar, kayıtlar, listeler, notlar, ayarlar) silinip yedektekilerle değiştirilecek ve herkesin oturumu kapanacak. Önce mevcut verinin yedeği otomatik olarak indirilecek. Devam edilsin mi?`,
-          `The backup "${file.name}" will be restored. ALL current data (users, cash accounts, records, lists, notes, settings) will be replaced with the backup's and everyone will be signed out. A backup of the current data is downloaded first. Continue?`,
+          `"${file.name}" yedeği geri yüklenecek. Mevcut TÜM veriler (kullanıcılar, kasalar, kayıtlar, listeler, notlar, ayarlar) silinip yedektekilerle değiştirilecek ve herkesin oturumu kapanacak. Önce mevcut verinin yedeği kaydedilecek; geri yükleme ancak yedek kaydedildikten sonra başlar. Devam edilsin mi?`,
+          `The backup "${file.name}" will be restored. ALL current data (users, cash accounts, records, lists, notes, settings) will be replaced with the backup's and everyone will be signed out. A backup of the current data is saved first; the restore starts only after it is saved. Continue?`,
           `Tomara "${file.name}" dê were vegerandin. HEMÛ daneyên heyî (bikarhêner, qase, qeyd, lîste, nîşe, mîheng) dê werin jêbirin û bi yên tomarê werin guhertin, û hemû kes dê ji danişînê derkevin. Pêşî tomara daneyên heyî dê bixweber were daxistin. Bidomîne?`,
         );
-    if (!window.confirm(question)) return;
+    setRestoreConfirm({ file, legacyPayload, question });
+  }
 
+  async function runRestore(file: File, legacyPayload: Record<string, unknown> | null) {
+    // Güvenlik için önce mevcut verinin yedeği alınır ve kaydedilir; geri yükleme ancak ondan sonra başlar.
+    // Kayıt yeri, onay tıklamasının hemen ardından sorulur (tarayıcı bu pencereyi yalnız bir tıklamanın ardından açar).
+    const target = await pickBackupTarget();
+    if (!target) {
+      notify(tx(language, "Yedeğin kaydedileceği yer seçilmedi; geri yükleme yapılmadı.", "No location was chosen for the backup; nothing was restored.", "Cihê tomarê nehat hilbijartin; tiştek nehat vegerandin."));
+      return;
+    }
     setDbBusy(true);
     try {
-      // Güvenlik için önce mevcut verinin yedeği: alınamazsa geri yükleme yapılmaz.
-      if (!(await downloadBackup(tx(language, "1/3 · Mevcut veri: ", "1/3 · Current data: ", "1/3 · Daneyên heyî: ")))) {
+      const saved = await downloadBackup(tx(language, "1/3 · Mevcut veri: ", "1/3 · Current data: ", "1/3 · Daneyên heyî: "), target);
+      if (!saved) {
         setDbProgress(null);
         setDbBusy(false);
         return;
+      }
+      // Sıradan indirmede dosyanın kaydedildiği bilinemez: kullanıcı onaylayana kadar beklenir.
+      if (target.kind === "download") {
+        setDbProgress({ label: tx(language, "1/3 · Yedeğin kaydedilmesi bekleniyor…", "1/3 · Waiting for the backup to be saved…", "1/3 · Li benda tomarkirina tomarê…"), percent: null });
+        const go = await new Promise<boolean>((resolve) => setSavedWait({ ...saved, resolve }));
+        setSavedWait(null);
+        if (!go) {
+          notify(tx(language, "Geri yükleme iptal edildi; mevcut veriler değişmedi.", "Restore cancelled; the current data is unchanged.", "Vegerandin hat betalkirin; daneyên heyî nehatin guhertin."));
+          setDbProgress(null);
+          setDbBusy(false);
+          return;
+        }
       }
       const uploading = tx(language, "2/3 · Yedek dosyası yükleniyor…", "2/3 · Uploading the backup file…", "2/3 · Pelê tomarê tê barkirin…");
       const applying = () =>
@@ -318,6 +381,7 @@ export function Settings({
       }
       setDbProgress({ label: tx(language, "Tamamlandı. Sayfa yenileniyor…", "Done. Reloading the page…", "Qediya. Rûpel tê nûvekirin…"), percent: 100 });
       setDbPassword("");
+      setRestoreFile(null);
       notify(
         legacyPayload
           ? tx(language, "Veriler içe aktarıldı. Sayfa yenileniyor.", "Data imported. Reloading the page.", "Daneyên hatin têxistin. Rûpel tê nûvekirin.")
@@ -571,19 +635,37 @@ export function Settings({
               <button type="button" className="light" disabled={dbBusy} onClick={exportDatabase}>
                 ⇩ {tx(language, "Yedek Al", "Back Up", "Tomar Bike")}
               </button>
-              <label className={`light fileButton${dbBusy ? " disabled" : ""}`}>
-                ⇧ {tx(language, "Yedekten Geri Yükle", "Restore from Backup", "Ji Tomarê Vegerîne")}
-                <input
-                  hidden
-                  type="file"
-                  accept=".gz,.json,application/gzip,application/json"
-                  disabled={dbBusy}
-                  onChange={(e) => {
-                    restoreDatabase(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
+            </div>
+            <div className="restorePicker">
+              <b>{tx(language, "Yedekten Geri Yükle", "Restore from Backup", "Ji Tomarê Vegerîne")}</b>
+              <div className="databaseActions">
+                <label className={`light fileButton${dbBusy ? " disabled" : ""}`}>
+                  📄 {restoreFile ? tx(language, "Başka dosya seç", "Choose another file", "Pelekî din hilbijêre") : tx(language, "Yedek dosyası seç", "Choose backup file", "Pelê tomarê hilbijêre")}
+                  <input
+                    hidden
+                    type="file"
+                    accept=".gz,.json,application/gzip,application/json"
+                    disabled={dbBusy}
+                    onChange={(e) => {
+                      // Yalnız dosya seçilir; yükleme "Geri Yükle" düğmesiyle başlar.
+                      setRestoreFile(e.target.files?.[0] ?? null);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {restoreFile && (
+                  <span className="restoreFileName" title={restoreFile.name}>
+                    {restoreFile.name}
+                    <small>{(restoreFile.size / 1024 / 1024).toFixed(1)} MB</small>
+                    <button type="button" disabled={dbBusy} aria-label={tx(language, "Seçimi kaldır", "Clear selection", "Hilbijartinê rake")} onClick={() => setRestoreFile(null)}>
+                      ×
+                    </button>
+                  </span>
+                )}
+                <button type="button" className="dangerButton" disabled={dbBusy || !restoreFile} onClick={() => void prepareRestore(restoreFile)}>
+                  ⇧ {tx(language, "Geri Yükle", "Restore", "Vegerîne")}
+                </button>
+              </div>
             </div>
             {dbProgress && (
               <div className="dbProgress" role="status" aria-live="polite">
@@ -596,11 +678,56 @@ export function Settings({
                 </div>
               </div>
             )}
+            {restoreConfirm && (
+              <ConfirmModal
+                language={language}
+                danger
+                title={tx(language, "Yedekten geri yüklensin mi?", "Restore from backup?", "Ji tomarê were vegerandin?")}
+                message={restoreConfirm.question}
+                confirmLabel={tx(language, "Evet, geri yükle", "Yes, restore", "Erê, vegerîne")}
+                onClose={() => setRestoreConfirm(null)}
+                onConfirm={() => {
+                  const { file, legacyPayload } = restoreConfirm;
+                  setRestoreConfirm(null);
+                  void runRestore(file, legacyPayload);
+                }}
+              />
+            )}
+            {savedWait && (
+              <div className="overlay">
+                <div className="modal" role="dialog" aria-modal="true">
+                  <div className="modalHead">
+                    <div>
+                      <h2>{tx(language, "Önce mevcut verinin yedeğini kaydedin", "Save the current data's backup first", "Pêşî tomara daneyên heyî tomar bike")}</h2>
+                    </div>
+                  </div>
+                  <p className="deleteWarning">
+                    {tx(
+                      language,
+                      `Mevcut verinin yedeği "${savedWait.name}" adıyla indirildi. Kaydetme penceresi açıldıysa dosyayı kaydedin; dosya İndirilenler'e düştüyse orada olduğunu kontrol edin. Geri yükleme siz "Geri yüklemeye devam et" diyene kadar başlamaz.`,
+                      `The current data's backup was downloaded as "${savedWait.name}". If a save window opened, save the file; otherwise check it is in your Downloads. The restore does not start until you press "Continue restoring".`,
+                      `Tomara daneyên heyî bi navê "${savedWait.name}" hat daxistin. Heke pencereya tomarkirinê vebû, pelê tomar bike. Vegerandin heta tu "Vegerandinê bidomîne" nebêjî dest pê nake.`,
+                    )}
+                  </p>
+                  <div className="modalActions">
+                    <button type="button" className="light" onClick={() => savedWait.resolve(false)}>
+                      {tx(language, "Vazgeç", "Cancel", "Betal bike")}
+                    </button>
+                    <button type="button" className="light" onClick={() => downloadBlob(savedWait.blob, savedWait.name)}>
+                      ⇩ {tx(language, "Yedeği tekrar indir", "Download the backup again", "Tomarê dîsa daxe")}
+                    </button>
+                    <button type="button" className="danger" onClick={() => savedWait.resolve(true)}>
+                      {tx(language, "Geri yüklemeye devam et", "Continue restoring", "Vegerandinê bidomîne")}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
             <small className="databaseHint">
               {tx(
                 language,
-                "Geri yükleme mevcut TÜM verinin yerine geçer ve herkesin oturumunu kapatır; işlemden önce mevcut verinin yedeği otomatik olarak indirilir. Yedek yalnız aynı uygulama sürümünde alınmışsa geri yüklenebilir. Yedek dosyasında kullanıcı hesapları da bulunduğu için dosyayı güvenli bir yerde saklayın.",
-                "Restoring replaces ALL current data and signs everyone out; a backup of the current data is downloaded first. A backup can only be restored on the same application version it was taken with. The backup file contains user accounts too, so keep it somewhere safe.",
+                "Geri yükleme mevcut TÜM verinin yerine geçer ve herkesin oturumunu kapatır; işlemden önce mevcut verinin yedeği kaydedilir (tarayıcı destekliyorsa kayıt yeri sorulur) ve geri yükleme ancak bundan sonra başlar. Yedek yalnız aynı uygulama sürümünde alınmışsa geri yüklenebilir. Yedek dosyasında kullanıcı hesapları da bulunduğu için dosyayı güvenli bir yerde saklayın.",
+                "Restoring replaces ALL current data and signs everyone out; a backup of the current data is saved first (the browser asks where, if it can) and only then does the restore start. A backup can only be restored on the same application version it was taken with. The backup file contains user accounts too, so keep it somewhere safe.",
                 "Vegerandin şûna HEMÛ daneyên heyî digire û hemû kesan ji danişînê derdixe; pêşî tomara daneyên heyî bixweber tê daxistin. Tomar tenê di heman guhertoya sepanê de dikare were vegerandin. Di pelê tomarê de hesabên bikarhêneran jî hene, ji ber vê yekê wî li cihekî ewle biparêze.",
               )}
             </small>
