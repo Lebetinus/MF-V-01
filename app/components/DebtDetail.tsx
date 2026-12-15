@@ -4,10 +4,11 @@ import { TableTools } from "./TableTools";
 import { Fragment, useMemo, useState } from "react";
 import { Title } from "./shared";
 import { localizeData, tx } from "../lib/i18n";
-import { date, money, moneyBreakdown } from "../lib/finance";
+import { date, moneyBreakdown } from "../lib/finance";
 import { debtPairs, type DebtPair } from "../lib/debts";
 import type { CashAccountSummary, Language, RecordItem } from "../lib/types";
 import { DebtModal, type DebtModalMode } from "./DebtModal";
+import { Money } from "./Money";
 
 const isLenderLeg = (x: RecordItem) => x.debtRole === "lent" || x.debtRole === "collected";
 
@@ -128,9 +129,9 @@ export function DebtDetail({
                         {p.people.length > 0 && <small className="subNote debtPeople">👤 {p.people.join(", ")}</small>}
                       </td>
                       <td>{localizeData(p.creditorName || "—", language)}</td>
-                      <td className="num">{money(p.given, p.currency)}</td>
-                      <td className="num positive">{money(p.returned, p.currency)}</td>
-                      <td className={`num${open ? " negative" : ""}`}>{money(p.outstanding, p.currency)}</td>
+                      <td className="num"><Money v={p.given} c={p.currency} /></td>
+                      <td className="num positive"><Money v={p.returned} c={p.currency} /></td>
+                      <td className={`num${open ? " negative" : ""}`}><Money v={p.outstanding} c={p.currency} /></td>
                       <td>{lastRepay ? date(lastRepay, language) : "—"}</td>
                       <td>
                         <span className={`lpBadge ${open ? "warn" : "ok"}`}>{open ? `${tx(language, "Açık", "Open", "Vekirî")} · %${pct}` : tx(language, "Kapandı", "Closed", "Girtî")}</span>
@@ -171,7 +172,7 @@ export function DebtDetail({
                                   </td>
                                   <td>{localizeData(op.text || "—", language)}{op.note ? <small className="subNote"> · {op.note}</small> : null}</td>
                                   <td>{op.person ? localizeData(op.person, language) : "—"}</td>
-                                  <td className={`num ${op.lend ? "negative" : "positive"}`}>{money(op.amount, op.currency)}</td>
+                                  <td className={`num ${op.lend ? "negative" : "positive"}`}><Money v={op.amount} c={op.currency} /></td>
                                 </tr>
                               ))}
                             </tbody>

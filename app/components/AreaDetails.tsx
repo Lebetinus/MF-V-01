@@ -85,7 +85,7 @@ export function AreaDetails({
         secKey: isSub ? key : null,
         balance: combineByCurrency([{ rows: inc }, { rows: exp, sign: -1 }]),
         // Kasaya giren her para gelirdir (alınan borç dahil); kasadan çıkan her para giderdir (borç geri ödemesi dahil).
-        // Borç veren kasanın verdiği borç ve geri aldığı tahsilat ise gelir/gider sayılmaz (yalnız bakiyeye girer).
+        // Verilen borç ve geri alınan tahsilat da böyledir; yalnız döviz bozdurma kayıtları dışarıda kalır (bkz. lib/debts.ts).
         inBy: combineByCurrency([{ rows: inc.filter((x) => inPeriod(x) && !isStatExcluded(x)) }]),
         outBy: combineByCurrency([{ rows: exp.filter((x) => inPeriod(x) && !isStatExcluded(x)) }]),
         debt: kasaDebtByCurrency(records, name),

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { tx } from "../lib/i18n";
 import type { Language } from "../lib/types";
+import { CopyAmount, Money } from "./Money";
 
 // Tablo araçları (her bölümdeki tablolara uygulanır):
 // 1) Sütun genişliği: başlığın sağ kenarındaki tutamaçtan sürükleyerek daraltma/genişletme (çift tıklama sıfırlar,
@@ -12,7 +13,7 @@ import type { Language } from "../lib/types";
 // DOM üzerinde çalışır; böylece mevcut tabloların işaretlemesine dokunmadan her yere takılabilir.
 type Stats = { count: number; cells: number; sums: Record<string, number>; min: number; max: number; avg: number };
 
-const NUMERIC_SKIP = "button, a, input, select, textarea, label, [draggable='true'], .rowDragHandle, .noCalc";
+const NUMERIC_SKIP = ".copyAmt, button, a, input, select, textarea, label, [draggable='true'], .rowDragHandle, .noCalc";
 
 function currencyOf(text: string): string {
   if (/\$|USD/i.test(text)) return "$";
@@ -334,19 +335,18 @@ export function TableTools({
     return () => cleanups.forEach((fn) => fn());
   }, [id, resize, calc]);
 
-  const fmtNum = (n: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(n);
-  const sumText = stats
-    ? Object.entries(stats.sums)
-        .map(([cur, v]) => (cur === "$" || cur === "€" || cur === "₺" ? `${cur}${fmtNum(v)}` : cur ? `${fmtNum(v)} ${cur}` : fmtNum(v)))
-        .join(" + ") || "—"
-    : "";
+  const fmtNum = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const codes: Record<string, string> = { $: "USD", "€": "EUR", "₺": "TRY" };
+  const sums = stats ? Object.entries(stats.sums) : [];
   return (
     <div ref={ref} className={className}>
       {children}
       {stats && (
         <div className="tableCalcBar" role="status">
           <span className="tcbLabel">{tx(language, "Seçili", "Selected", "Hilbijartî")}: {stats.cells}</span>
-          <span><small>{tx(language, "Toplam", "Sum", "Giştî")}</small><b>{sumText}</b></span>
+          <span><small>{tx(language, "Toplam", "Sum", "Giştî")}</small><b>{sums.length === 0 ? "—" : sums.map(([cur, v], i) => (
+            <Fragment key={cur}>{i > 0 ? " + " : ""}{cur ? <Money v={v} c={codes[cur] ?? cur} /> : <>{fmtNum(v)} <CopyAmount value={v} /></>}</Fragment>
+          ))}</b></span>
           <span><small>{tx(language, "Ortalama", "Average", "Navîn")}</small><b>{stats.count ? fmtNum(stats.avg) : "—"}</b></span>
           <span><small>{tx(language, "Sayı", "Count", "Hejmar")}</small><b>{stats.count}</b></span>
           <span><small>{tx(language, "En az", "Min", "Kêmtirîn")}</small><b>{stats.count ? fmtNum(stats.min) : "—"}</b></span>

@@ -6,6 +6,7 @@ import { localizeData, tx } from "../lib/i18n";
 import { date, money } from "../lib/finance";
 import type { CashAccountSummary, Language, RecordItem } from "../lib/types";
 import { notify } from "../lib/notify";
+import { Money } from "./Money";
 
 // "Borca çevir" / "Borçtan çıkar" penceresi (kayıt tablosundaki ⇄ düğmesi). Var olan bir kayıt silinmeden borç olarak
 // işaretlenir (bkz. app/api/_lib/debts.ts markRecordAsKasaDebt / markRecordAsPartyDebt):
@@ -142,12 +143,12 @@ export function DebtMarkModal({
           <dt>{tx(language, "Tarih", "Date", "Tarîx")}</dt><dd>{date(x.date, language)}</dd>
           <dt>{tx(language, "Ana Başlık", "Main Category", "Sernavê Sereke")}</dt><dd>{localizeData(x.source, language) || "—"}</dd>
           <dt>{expense ? tx(language, "Parayı alan kişi", "Received by", "Kesê ku pere girt") : tx(language, "Kişi", "Person", "Kes")}</dt><dd>{x.person ? localizeData(x.person, language) : "—"}</dd>
-          <dt>{tx(language, "Tutar", "Amount", "Meblağ")}</dt><dd className={expense ? "negative" : "positive"}>{money(x.amount, x.currency)}</dd>
+          <dt>{tx(language, "Tutar", "Amount", "Meblağ")}</dt><dd className={expense ? "negative" : "positive"}><Money v={x.amount} c={x.currency} /></dd>
           {marked && (
             <>
               <dt>{tx(language, "Karşı kasa / proje", "Counterpart kasa / project", "Qase / projeya din")}</dt>
               <dd>{localizeData(counterpartName, language)}{!kasaLeg && <span className="debtOutsideTag">{tx(language, "sistem dışı", "outside", "derveyî")}</span>}</dd>
-              {pair && <><dt>{tx(language, "Kalan borç", "Still owed", "Deynê mayî")}</dt><dd>{money(pair.outstanding, pair.currency)}</dd></>}
+              {pair && <><dt>{tx(language, "Kalan borç", "Still owed", "Deynê mayî")}</dt><dd><Money v={pair.outstanding} c={pair.currency} /></dd></>}
             </>
           )}
         </dl>

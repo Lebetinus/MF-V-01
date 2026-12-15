@@ -11,6 +11,7 @@ import type { CashAccountSummary, CashTransfer, KasaSection, Language, RecordIte
 import { DocCell } from "./documents";
 import { fxRateLabel } from "../../lib/fx";
 import type { ColumnId } from "./useColumnLayout";
+import { Money } from "../Money";
 
 // 💬 sütununun özeti (bkz. refreshCommentSummaries in Records()).
 export type CommentSummary = { count: number; lastText: string; lastUserName: string; hasAttention: boolean; hasUnread: boolean };
@@ -231,14 +232,14 @@ export function renderCell(
           : usd === null
             ? tx(language, "Bu para birimi için kur bulunamadı (Ayarlar > Döviz Kurları)", "No rate available for this currency (Settings > Exchange Rates)", "Ji bo vê diravê kur nehat dîtin")
             : `≈ ${money(usd, "USD")}\n1 USD = ${exchangeRates[x.currency]} ${x.currency}\n${tx(language, "Günlük kur", "Daily rate", "Kurê rojane")}`;
-        const amountEl = <span className={`${x.kind === "income" ? "amountIncome" : x.kind === "expense" ? "amountExpense" : ""}${tip ? " hasRateTip" : ""}`} title={tip}>{money(x.amount, x.currency)}</span>;
+        const amountEl = <span className={`${x.kind === "income" ? "amountIncome" : x.kind === "expense" ? "amountExpense" : ""}${tip ? " hasRateTip" : ""}`} title={tip}><Money v={x.amount} c={x.currency} /></span>;
         // Çevrilmiş kayıt / döviz bozdurma: ilk tutar ve kullanılan kur küçük yazıyla altta (bilgi).
         if (x.originalCurrency && x.originalAmount != null) {
           const rateText = x.fxRate != null ? fxRateLabel(x.originalCurrency, x.currency, x.fxRate) : "";
           return (
             <>
               {amountEl}
-              <small className="amountOrig" title={rateText}>⇆ {money(x.originalAmount, x.originalCurrency)}</small>
+              <small className="amountOrig" title={rateText}>⇆ <Money v={x.originalAmount} c={x.originalCurrency} /></small>
               {rateText && <small className="amountOrig">{rateText}</small>}
             </>
           );

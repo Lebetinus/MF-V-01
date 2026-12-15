@@ -62,8 +62,8 @@ export function parseSheetNumber(raw: string): number | null {
     // İkisi birden: sondaki ondalık ayırıcıdır.
     s = lastComma > lastDot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
   } else if (lastComma >= 0) {
-    // Yalnız virgül: birden çoksa binlik, tek ise ondalık (Türkçe yazım).
-    s = (s.match(/,/g) ?? []).length > 1 ? s.replace(/,/g, "") : s.replace(",", ".");
+    // Yalnız virgül: birden çoksa ya da tek virgülden sonra tam 3 hane varsa binlik ("20,000"), değilse ondalık ("1,5").
+    s = (s.match(/,/g) ?? []).length > 1 || /^[-+]?[1-9]\d{0,2},\d{3}$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
   } else if (lastDot >= 0) {
     // Yalnız nokta: birden çoksa ya da tek noktadan sonra tam 3 hane varsa binlik ("1.250"), değilse ondalık.
     const dots = (s.match(/\./g) ?? []).length;

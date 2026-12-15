@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { money } from "../lib/finance";
 import { tx } from "../lib/i18n";
 import type { Language } from "../lib/types";
+import { Money } from "./Money";
 
 type Batch = { batchId: string; kasa: string; income: number; expense: number; months: string[] };
 type Group = { key: string; kasa: string; kind: "income" | "expense"; month: string; currency: string; amount: number; sourceCount: number; detailRows: number; skipped: boolean };
@@ -107,7 +107,7 @@ export function ConsolidatePanel({ language, onDone }: { language: Language; onD
                   <td>{g.kind === "income" ? tx(language, "Gelir", "Income", "Dahat") : tx(language, "Gider", "Expense", "Mesref")}</td>
                   <td>{g.kasa}</td>
                   <td>{g.sourceCount}</td>
-                  <td className="r">{money(g.amount, g.currency)}</td>
+                  <td className="r"><Money v={g.amount} c={g.currency} /></td>
                   <td>{g.skipped ? tx(language, "Çok satır: olduğu gibi kalır", "Too many rows: left as is", "Gelek rêz: wekî xwe dimîne") : tx(language, "Aylığa toplanacak", "Will be consolidated", "Dê bê berhevkirin")}</td>
                 </tr>
               ))}

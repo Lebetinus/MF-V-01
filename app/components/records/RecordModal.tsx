@@ -13,6 +13,7 @@ import { notify } from "../../lib/notify";
 import { DetailTableEditor } from "./detailTable";
 import { SuggestInput, TagsInput } from "./inputs";
 import { ExcelAttachmentModal } from "./documents";
+import { AmountInput, Money } from "../Money";
 
 export function RecordModal({
   language,
@@ -223,14 +224,10 @@ export function RecordModal({
         <span>{tx(language, "Tutar", "Amount", "Meblağ")}</span>
         <div>
           <i aria-hidden="true">{form.currency === "USD" ? "$" : form.currency === "EUR" ? "€" : form.currency === "TRY" ? "₺" : form.currency}</i>
-          <input
-            type="number"
-            min="0"
-            step="any"
-            inputMode="decimal"
-            placeholder="0,00"
+          <AmountInput
+            placeholder="0.00"
             value={form.amount || ""}
-            onChange={(e) => setForm({ ...form, amount: Number(e.target.value) })}
+            onValue={(v) => setForm({ ...form, amount: Number(v) })}
             aria-label={tx(language, "Tutar", "Amount", "Meblağ")}
           />
         </div>
@@ -448,7 +445,7 @@ export function RecordModal({
               <div className="wide rfDebt rfFx">
                 <span>
                   {initial.originalCurrency && initial.originalAmount != null
-                    ? `⇆ ${money(initial.originalAmount, initial.originalCurrency)} → ${money(initial.amount, initial.currency)}${initial.fxRate != null ? ` · ${fxRateLabel(initial.originalCurrency, initial.currency, initial.fxRate)}` : ""}`
+                    ? <>⇆ <Money v={initial.originalAmount} c={initial.originalCurrency} /> → <Money v={initial.amount} c={initial.currency} />{initial.fxRate != null ? ` · ${fxRateLabel(initial.originalCurrency, initial.currency, initial.fxRate)}` : ""}</>
                     : tx(language, `Bu kayıt ${initial.currency} cinsinden.`, `This record is in ${initial.currency}.`, `Ev qeyd bi ${initial.currency} e.`)}
                   <small>{tx(language, "Çevirince ilk tutar ve kur kayıtta bilgi olarak kalır.", "The original amount and the rate stay on the record.", "Meblağa destpêkê û kur wek agahî dimînin.")}</small>
                 </span>

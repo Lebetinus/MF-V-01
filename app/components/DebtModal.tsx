@@ -6,6 +6,7 @@ import { localizeData, tx } from "../lib/i18n";
 import { money } from "../lib/finance";
 import type { CashAccountSummary, Language, RecordItem } from "../lib/types";
 import { notify } from "../lib/notify";
+import { AmountInput, Money } from "./Money";
 
 export type DebtModalMode = "lend" | "repay";
 
@@ -16,7 +17,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 //  - Sistemdeki bir kasa: sunucu iki kaydı birlikte yazar (veren kasada gider + alan kasada gelir; bkz.
 //    app/api/_lib/debts.ts). Geri ödemeyi borçlu kasa yapar.
 //  - Sistem dışı bir kasa / proje (ör. C.GROUP): yalnız borç veren kasaya tek kayıt yazılır; parayı alan kişinin adı
-//    kayıt bilgisidir. Geri ödeme alacaklı kasaya "tahsilat" olarak girer: bakiye artar, ek gelir sayılmaz.
+//    kayıt bilgisidir. Geri ödeme alacaklı kasaya "tahsilat" olarak girer: bakiye artar, gelir sayılır.
 // Parası çıkan / giren kasa yalnız kullanıcının yazabildiği kasalardan seçilir (sahibi ya da süper admin).
 export function DebtModal({
   language,
@@ -93,7 +94,7 @@ export function DebtModal({
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const amountNum = Number(amount.replace(",", "."));
+  const amountNum = Number(amount);
   const remaining = pair?.outstanding ?? 0;
   const amountOk = Number.isFinite(amountNum) && amountNum > 0;
   const valid = mode === "lend"
@@ -207,7 +208,7 @@ export function DebtModal({
               <label>
                 {tx(language, "Tutar / Para birimi", "Amount / Currency", "Meblağ / Yekeya pere")}
                 <div className="amountCurrency">
-                  <input type="number" min="0" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
+                  <AmountInput value={amount} onValue={setAmount} placeholder="0.00" />
                   <select value={currency} onChange={(e) => setCurrency(e.target.value)}>
                     {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
                   </select>
@@ -230,11 +231,11 @@ export function DebtModal({
               <label>
                 {pair?.external ? tx(language, "Tahsil edilen tutar", "Amount collected", "Meblağa hatî standin") : tx(language, "Ödeme tutarı", "Payment amount", "Mîqdara dravdanê")} ({pair?.currency})
                 <div className="amountCurrency">
-                  <input type="number" min="0" max={remaining} step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
+                  <AmountInput value={amount} onValue={setAmount} placeholder="0.00" />
                   <button type="button" className="light compact" onClick={() => setAmount(String(remaining))}>{tx(language, "Tamamı", "All", "Hemû")}</button>
                 </div>
                 <small className="debtHint">
-                  {tx(language, "Kalan borç", "Remaining debt", "Deynê mayî")}: {money(remaining, pair?.currency ?? "USD")}
+                  {tx(language, "Kalan borç", "Remaining debt", "Deynê mayî")}: <Money v={remaining} c={pair?.currency ?? "USD"} />
                   {amountOk && amountNum > remaining + 0.001 ? ` · ${tx(language, "Ödeme kalan borçtan büyük olamaz", "The payment cannot exceed the remaining debt", "Dravdan nikare ji deynê mayî mezintir be")}` : ""}
                 </small>
               </label>

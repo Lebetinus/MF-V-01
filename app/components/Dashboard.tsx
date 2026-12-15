@@ -11,6 +11,7 @@ import { makeIsTransferLeg } from "../lib/transfers";
 import type { CashTransfer, Language, Page, RecordItem } from "../lib/types";
 import type { AnalysisTab } from "./Analysis";
 import { notify } from "../lib/notify";
+import { Money } from "./Money";
 
 
 function Bar({
@@ -168,7 +169,7 @@ export function Dashboard({
   const heldUsd = curRate ? heldByCur / curRate : null;
   const convNum = Number(convAmount.replace(",", "."));
   const convUsd = curRate && Number.isFinite(convNum) ? convNum / curRate : null;
-  const fmtRate = (v: number) => v.toLocaleString("tr-TR", { maximumFractionDigits: v < 1 ? 6 : 4 });
+  const fmtRate = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: v < 1 ? 6 : 4 });
   const labels =
     language === "tr"
       ? {
@@ -352,7 +353,7 @@ export function Dashboard({
                     </td>
                     <td>{localizeData(x.cashAccount || "—", language)}</td>
                     <td><span className={`lpBadge ${x.kind === "income" ? "good" : "bad"}`}>{x.kind === "income" ? tx(language, "Gelir", "Income", "Dahat") : tx(language, "Gider", "Expense", "Mesref")}</span></td>
-                    <td className={`lpMoney ${x.kind === "income" ? "pos" : "neg"}`}>{x.kind === "income" ? "+" : "−"}{money(x.amount, x.currency)}</td>
+                    <td className={`lpMoney ${x.kind === "income" ? "pos" : "neg"}`}><Money v={x.amount} c={x.currency} sign={x.kind === "income" ? "+" : "−"} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -395,7 +396,7 @@ export function Dashboard({
             )}
             <div className="lpFxRow">
               <span>{tx(language, "Kasalardaki bakiye", "Balance in cash accounts", "Balansa qaseyan")}</span>
-              <b className="lpMoney">{money(heldByCur, rateCur)}{heldUsd !== null && rateCur !== "USD" ? ` ≈ ${money(heldUsd, "USD")}` : ""}</b>
+              <b className="lpMoney"><Money v={heldByCur} c={rateCur} />{heldUsd !== null && rateCur !== "USD" ? ` ≈ ${money(heldUsd, "USD")}` : ""}</b>
             </div>
             {rateCur !== "USD" && curRate && (
               <label className="lpFxConv">
@@ -467,7 +468,7 @@ export function Dashboard({
                 <span className="lpBadge warn">{tx(language, "Onayınız bekleniyor", "Awaiting your approval", "Li benda erêkirina te")}</span>
               </div>
               <div className="lpApprovalSide">
-                <strong className="lpMoney">{money(t.amount, t.currency)}</strong>
+                <strong className="lpMoney"><Money v={t.amount} c={t.currency} /></strong>
                 {mine(t.toCashAccountId) && (
                   <button type="button" className="lpApproveBtn" disabled={approvingId === t.id} onClick={() => approve(t.id)}>
                     {approvingId === t.id ? "…" : tx(language, "Onayla", "Approve", "Erê bike")}
@@ -483,7 +484,7 @@ export function Dashboard({
                 <small>{date(t.date, language)}{t.recipientUserName ? ` · ${tx(language, "Alıcı", "Recipient", "Wergir")}: ${t.recipientUserName}` : t.recipientPerson ? ` · ${t.recipientPerson}` : ""}</small>
                 <span className="lpBadge">{tx(language, "Karşı tarafın onayı bekleniyor", "Awaiting the recipient's approval", "Li benda erêkirina aliyê din")}</span>
               </div>
-              <div className="lpApprovalSide"><strong className="lpMoney">{money(t.amount, t.currency)}</strong></div>
+              <div className="lpApprovalSide"><strong className="lpMoney"><Money v={t.amount} c={t.currency} /></strong></div>
             </div>
           ))}
         </section>

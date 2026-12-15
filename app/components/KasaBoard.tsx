@@ -3,10 +3,11 @@
 import { MoneyStack } from "./MoneyStack";
 import { useMemo, useState } from "react";
 import { localizeData, tx } from "../lib/i18n";
-import { date, moneyBreakdown, toUsd } from "../lib/finance";
+import { date, toUsd } from "../lib/finance";
 import { kasaDebtByCurrency, kasaDebtStatus, kasaReceivableByCurrency } from "../lib/debts";
 import type { CashAccountSummary, Language, RecordItem } from "../lib/types";
 import { NO_WORKSPACE } from "./KasaManage";
+import { MoneyList } from "./Money";
 
 // Kasa panosu: Kasalar sayfasının açılış görünümü. Her kasa bakiyesi, gelir/gider dengesi, son hareketi ve etiketleriyle
 // tek kartta görünür; karta tıklayınca kasanın kendi sayfası (Gelirler / Giderler tabloları) açılır.
@@ -170,8 +171,8 @@ export function KasaBoard({
   // Borç veren kasa olarak geri alınmayı bekleyen alacak.
   const receivable = kasaReceivableByCurrency(allRecords, k.name);
   const hasReceivable = Object.keys(receivable).length > 0;
-  // Bu kasanın verdiği borç (toplam; geri alınanlar düşülmez — kalanı "Alacak" rozeti gösterir). Gelir/gider
-  // satırlarına dahil değildir, ayrı satırda gösterilir.
+  // Bu kasanın verdiği borç (toplam; geri alınanlar düşülmez — kalanı "Alacak" rozeti gösterir). Gider satırına
+  // dahildir; burada ayrıca bilgi olarak gösterilir.
   const lentGiven = Object.fromEntries(Object.entries(kasaDebtStatus(allRecords, k.name).lender?.given ?? {}).filter(([, v]) => Math.abs(v) > 0.004));
   const hasLent = Object.keys(lentGiven).length > 0;
   // Alacağı olan kasada "Alacak" rozetinin yanında "Alacakla toplam" = bakiye + kalan alacak (para birimine göre).
@@ -207,7 +208,7 @@ export function KasaBoard({
           <span className="pos">↗ <MoneyStack by={k.totalInByCurrency} /></span>
           <span className="neg">↘ <MoneyStack by={k.totalOutByCurrency} /></span>
           {hasLent && (
-            <span className="lent" title={tx(language, "Verilen borç (gelir/gider toplamlarına dahil değil)", "Money lent (not included in income/expense)", "Deynê hatî dayîn (ne di dahat/mesrefê de)")}>
+            <span className="lent" title={tx(language, "Verilen borç (gider toplamına dahildir)", "Money lent (included in expenses)", "Deynê hatî dayîn (di mesrefê de ye)")}>
               ⇄ {tx(language, "Verilen borç", "Lent", "Deyn hat dayîn")} <MoneyStack by={lentGiven} />
             </span>
           )}
@@ -217,11 +218,11 @@ export function KasaBoard({
         </span>
         <span className="kbBadges">
           {negative && <span className="lpBadge bad">{tx(language, "Eksi bakiye", "Negative balance", "Balansa neyînî")}</span>}
-          {hasDebt && <span className="lpBadge warn">{tx(language, "Borç", "Debt", "Deyn")}: {moneyBreakdown(debt)}</span>}
-          {hasReceivable && <span className="lpBadge good">{tx(language, "Alacak", "Receivable", "Deynê ku tê standin")}: {moneyBreakdown(receivable)}</span>}
+          {hasDebt && <span className="lpBadge warn">{tx(language, "Borç", "Debt", "Deyn")}: <MoneyList by={debt} /></span>}
+          {hasReceivable && <span className="lpBadge good">{tx(language, "Alacak", "Receivable", "Deynê ku tê standin")}: <MoneyList by={receivable} /></span>}
           {hasReceivable && (
             <span className="kbWithRecv" title={tx(language, "Kasadaki para + henüz geri dönmemiş alacak", "Cash on hand + receivable not yet returned", "Pereyê di qaseyê de + deynê ku hîn venegeriyaye")}>
-              {tx(language, "Alacakla toplam", "With receivables", "Bi deynê ku tê standin")}: {moneyBreakdown(withReceivable)}
+              {tx(language, "Alacakla toplam", "With receivables", "Bi deynê ku tê standin")}: <MoneyList by={withReceivable} />
             </span>
           )}
         </span>
@@ -338,7 +339,7 @@ export function KasaBoard({
                 <div key={x.key} className="kbSec">
                   <h4 className="kbSecHead" style={{ borderLeftColor: x.color }}>
                     <span><small>{tx(language, "BÖLÜM", "SECTION", "BEŞ")}</small>{x.name}</span>
-                    <em>{x.shown.length} {tx(language, "kasa", "cash accounts", "qase")}{hiddenNote(x.hidden)} · {moneyBreakdown(sumMaps(x.shown, (k) => k.totalByCurrency))}</em>
+                    <em>{x.shown.length} {tx(language, "kasa", "cash accounts", "qase")}{hiddenNote(x.hidden)} · <MoneyList by={sumMaps(x.shown, (k) => k.totalByCurrency)} /></em>
                     {canManage && (
                       <span className="kbCtl" role="group" aria-label={tx(language, "Bölüm yönetimi", "Section controls", "Kontrola beşê")}>
                         <button type="button" disabled={subs.findIndex((y) => y.key === x.key) === 0} onClick={() => moveSection(w, x.key, -1, subs.map((y) => y.key))} title={tx(language, "Yukarı taşı", "Move up", "Bibe jor")} aria-label={tx(language, "Bölümü yukarı taşı", "Move section up", "Beşê bibe jor")}>↑</button>

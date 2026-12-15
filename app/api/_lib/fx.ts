@@ -25,10 +25,10 @@ export function fxConvert(amount: number, from: string, to: string, rate: number
 }
 
 // Okunur kur (istemcideki app/lib/fx.ts fxRateLabel ile aynı): 1'den küçük USD kuru ters çevrilerek yazılır
-// ("1 USD = 0,91 EUR" yerine "1 EUR = 1,0974 USD").
+// ("1 USD = 0.91 EUR" yerine "1 EUR = 1.0974 USD").
 function formatRate(n: number): string {
   const digits = n >= 100 ? 2 : n >= 1 ? 4 : 6;
-  return n.toLocaleString("tr-TR", { maximumFractionDigits: digits });
+  return n.toLocaleString("en-US", { maximumFractionDigits: digits });
 }
 export function fxRateLabel(from: string, to: string, rate: number): string {
   const usdSide = from === "USD" || to === "USD";

@@ -21,6 +21,7 @@ import { Comments } from "./components/Comments";
 import { Users } from "./components/Users";
 import { Settings } from "./components/Settings";
 import { Guide } from "./components/Guide";
+import { MoneyLanguage } from "./components/Money";
 import { tx, localizedProfileName, localizedRole, kbGroupLogo, nav, disabledPages } from "./lib/i18n";
 import { normalizeRecord } from "./lib/finance";
 import { defaultTypography, typographyVariables } from "./lib/typography";
@@ -875,6 +876,7 @@ export default function Home() {
           </small>
         </div>
       </aside>
+      <MoneyLanguage.Provider value={language}>
       <main>
         {viewAs && (
           <div className="viewAsBanner" role="status">
@@ -1287,6 +1289,7 @@ export default function Home() {
           }}
         />
       )}
+      </MoneyLanguage.Provider>
     </div>
   );
 }

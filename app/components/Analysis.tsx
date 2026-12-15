@@ -9,6 +9,7 @@ import { combineByCurrency, date, money, moneyBreakdown, toUsd } from "../lib/fi
 import { isStatExcluded } from "../lib/debts";
 import { makeIsTransferLeg } from "../lib/transfers";
 import type { CashTransfer, Language, Page, RecordItem } from "../lib/types";
+import { Money, MoneyList } from "./Money";
 
 export type AnalysisTab = "summary" | "kasa" | "income" | "expense";
 
@@ -45,7 +46,7 @@ function Delta({ cur, prev, goodWhenUp, language, prevLabel }: { cur: number; pr
   const pct = (Math.abs(diff) / Math.abs(prev)) * 100;
   return (
     <small className={`anDelta ${good ? "good" : "bad"}`}>
-      {up ? "▲" : "▼"} %{pct.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} · {up ? "+" : "−"}{money(Math.abs(diff), "USD")}
+      {up ? "▲" : "▼"} %{pct.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} · <Money v={Math.abs(diff)} c="USD" sign={up ? "+" : "−"} />
       <em> {tx(language, `${prevLabel} ayına göre`, `vs ${prevLabel}`, `li gorî ${prevLabel}`)}</em>
     </small>
   );
@@ -195,7 +196,7 @@ export function Analysis({
             <div className="lpPanelHead"><div><h3>{kind === "income" ? tx(language, "Dönem Geliri", "Period Income", "Dahatê Heyamê") : tx(language, "Dönem Gideri", "Period Expenses", "Mesrefa Heyamê")} · {monthLabel(period)}</h3><small>{rows.length} {tx(language, "kayıt", "records", "tomar")}</small></div></div>
             <strong className={`anBig lpMoney ${kind === "income" ? "pos" : "neg"}`}><MoneyStack by={by} /></strong>
             <Delta cur={total} prev={prevTotal} goodWhenUp={kind === "income"} language={language} prevLabel={prevName} />
-            <small className="anNote">{tx(language, "Önceki ay", "Previous month", "Meha borî")} ({monthLabel(prev)}): {moneyBreakdown(combineByCurrency([{ rows: prevRows }]))} · {prevRows.length} {tx(language, "kayıt", "records", "tomar")}</small>
+            <small className="anNote">{tx(language, "Önceki ay", "Previous month", "Meha borî")} ({monthLabel(prev)}): <MoneyList by={combineByCurrency([{ rows: prevRows }])} /> · {prevRows.length} {tx(language, "kayıt", "records", "tomar")}</small>
           </section>
           <section className="panel">
             <div className="lpPanelHead"><div><h3>{tx(language, "Son 6 ay", "Last 6 months", "6 mehên dawî")}</h3><small>{tx(language, "USD karşılığı", "USD equivalent", "Wekheva USD")}</small></div></div>
@@ -234,7 +235,7 @@ export function Analysis({
                     <td><strong>{localizeData(x.source, language)}</strong><small>{date(x.date, language)}</small></td>
                     <td>{localizeData(kasaOf(x) || "—", language)}</td>
                     <td>{x.person ? <PersonChip name={x.person}>{localizeData(x.person, language)}</PersonChip> : "—"}</td>
-                    <td className={`lpMoney ${kind === "income" ? "pos" : "neg"}`}>{kind === "income" ? "+" : "−"}{money(x.amount, x.currency)}</td>
+                    <td className={`lpMoney ${kind === "income" ? "pos" : "neg"}`}><Money v={x.amount} c={x.currency} sign={kind === "income" ? "+" : "−"} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -292,7 +293,7 @@ export function Analysis({
             <div className="lpMetric hero">
               <span className="lpLabel">{tx(language, "Mevcut Kasa Bakiyesi", "Current Cash Balance", "Balansa Qaseyê")}</span>
               <strong><MoneyStack by={totalBalanceBy} /></strong>
-              <small>≈ {money(totalBalanceUsd, "USD")} · {kasaRows.length} {tx(language, "kasa", "cash accounts", "qase")}</small>
+              <small>≈ <Money v={totalBalanceUsd} c="USD" /> · {kasaRows.length} {tx(language, "kasa", "cash accounts", "qase")}</small>
             </div>
           </div>
           <div className="lpGrid anTop">
@@ -330,7 +331,7 @@ export function Analysis({
               <span className="lpIcon">▣</span>
               <span className="lpLabel">{tx(language, "Mevcut Kasa Bakiyesi", "Current Cash Balance", "Balansa Qaseyê")}</span>
               <strong><MoneyStack by={totalBalanceBy} /></strong>
-              <small>≈ {money(totalBalanceUsd, "USD")} · {kasaRows.length} {tx(language, "kasa", "cash accounts", "qase")}</small>
+              <small>≈ <Money v={totalBalanceUsd} c="USD" /> · {kasaRows.length} {tx(language, "kasa", "cash accounts", "qase")}</small>
             </div>
             <div className="lpMetric">
               <span className="lpIcon expense">!</span>
