@@ -35,8 +35,8 @@ async function loadWritable(request: Request, params: Context["params"]) {
 
 // POST /api/records/:id/debt — "Borca çevir": normal bir gideri verilmiş borç olarak (geliri o borcun tahsilatı
 // olarak) işaretler. Karşı taraf sistemdeki bir kasa / proje (cashAccountId; karşı kasaya ikiz kayıt yazılır) ya da
-// sistem dışı bir kasa / proje (party) olur. Bu kasanın bakiyesi değişmez; kayıt gelir/gider istatistiğinden çıkar
-// ve Borç Detay'da görünür (bkz. app/api/_lib/debts.ts).
+// sistem dışı bir kasa / proje (party) olur. Bu kasanın bakiyesi ve gelir/gider toplamı değişmez;
+// kayıt Borç Detay'da görünür (bkz. app/api/_lib/debts.ts).
 export const POST = withErrorHandling<Context>(async (request, { params }) => {
   const loaded = await loadWritable(request, params);
   if ("response" in loaded) return loaded.response as Response;

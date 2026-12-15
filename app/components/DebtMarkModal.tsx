@@ -9,8 +9,8 @@ import { notify } from "../lib/notify";
 
 // "Borca çevir" / "Borçtan çıkar" penceresi (kayıt tablosundaki ⇄ düğmesi). Var olan bir kayıt silinmeden borç olarak
 // işaretlenir (bkz. app/api/_lib/debts.ts markRecordAsKasaDebt / markRecordAsPartyDebt):
-//  - Gider → verilen borç: bu kasanın bakiyesi aynı kalır, kayıt gider istatistiğinden çıkar, Borç Detay'da görünür.
-//  - Gelir → borç tahsilatı: açık bir alacağı kapatır, ek gelir sayılmaz.
+//  - Gider → verilen borç: bu kasanın bakiyesi ve gider toplamı aynı kalır, kayıt Borç Detay'da görünür.
+//  - Gelir → borç tahsilatı: açık bir alacağı kapatır (gelir olarak kalır).
 // Karşı taraf sistemdeki bir kasa / proje ise LİSTEDEN seçilir (elle yazılamaz) ve karşı kasaya ikiz kayıt yazılır;
 // yalnız sistem dışı bir kasa / proje adı elle yazılır. İşaretli bir kayıt aynı düğmeyle normal kayda döndürülür.
 export function DebtMarkModal({
@@ -119,13 +119,13 @@ export function DebtMarkModal({
     ? tx(language, "Paranın verildiği kasayı / projeyi değiştirebilir ya da kaydı borçtan çıkarabilirsiniz. Sistem içi borçta ana başlık seçilen kasanın adı olur; borçtan çıkarılınca eski başlık geri gelir.", "You can change where the money went or remove the debt mark. For a debt inside the system the main category becomes the chosen kasa's name; removing the mark restores the old one.", "Hûn dikarin qase / projeya ku pere çûyê biguherînin an nîşana deynê rakin.")
     : marked
     ? kasaLeg
-      ? tx(language, `Kayıt yeniden normal gelir / gider olur ve istatistiklere girer. ${counterpartName} kasasındaki karşı kayıt silinir (Arşiv'e taşınır).`, `The record becomes a normal income / expense again. Its counterpart in ${counterpartName} is deleted (moved to the Archive).`, `Qeyd dîsa dibe dahat / mesrefa asayî. Qeyda hevpar a di ${counterpartName} de tê jêbirin (diçe Arşîvê).`)
-      : tx(language, "Kayıt yeniden normal gelir / gider olur ve istatistiklere girer. Tutarı, tarihi ve diğer bilgileri değişmez.", "The record becomes a normal income / expense again and counts in the statistics. Its amount, date and other details stay the same.", "Qeyd dîsa dibe dahat / mesrefa asayî û dikeve statîstîkan. Meblağ, dîrok û agahiyên din naguherin.")
+      ? tx(language, `Kayıt yeniden normal gelir / gider olur. ${counterpartName} kasasındaki karşı kayıt silinir (Arşiv'e taşınır).`, `The record becomes a normal income / expense again. Its counterpart in ${counterpartName} is deleted (moved to the Archive).`, `Qeyd dîsa dibe dahat / mesrefa asayî. Qeyda hevpar a di ${counterpartName} de tê jêbirin (diçe Arşîvê).`)
+      : tx(language, "Kayıt yeniden normal gelir / gider olur. Tutarı, tarihi ve diğer bilgileri değişmez.", "The record becomes a normal income / expense again. Its amount, date and other details stay the same.", "Qeyd dîsa dibe dahat / mesrefa asayî. Meblağ, dîrok û agahiyên din naguherin.")
     : expense
       ? outside
-        ? tx(language, "Kayıt silinmez; tutarı, tarihi, ana başlığı ve kişisi aynen kalır. Kasa bakiyesi değişmez; kayıt gider istatistiğinden çıkar ve Borç Detay'da alacak olarak görünür.", "The record is kept with its amount, date, title and person. The balance does not change; it leaves the expense statistics and shows as a receivable in Debt Details.", "Qeyd nayê jêbirin; meblağ, dîrok, sernav û kes wek xwe dimînin. Balans naguhere; qeyd ji statîstîka mesrefê derdikeve û di Hûrguliyên Deynê de xuya dike.")
-        : tx(language, "Kayıt silinmez; tutarı, tarihi, ana başlığı ve kişisi aynen kalır ve gider istatistiğinden çıkar. Seçilen kasaya aynı tutarda “Borç alındı” geliri yazılır; geri ödemeyi o kasa “Borç öde” ile yapar.", "The record is kept as it is and leaves the expense statistics. A matching “Borrowed” income is written to the chosen kasa, which repays with “Repay debt”.", "Qeyd wek xwe dimîne û ji statîstîka mesrefê derdikeve. Di qaseya hilbijartî de dahata “Deyn hat girtin” tê nivîsandin.")
-      : tx(language, "Bu gelir, seçilen borcun geri ödemesi sayılır: bakiye aynı kalır, gelir istatistiğinden çıkar ve kalan alacak düşer. Borçlu sistemdeki bir kasaysa o kasaya aynı tutarda “Borç ödemesi” gideri yazılır.", "This income counts as a repayment of the chosen debt: the balance stays the same, it leaves the income statistics and the amount owed drops. If the debtor is a kasa in the system, a matching “Debt payment” expense is written there.", "Ev dahat wek vegerandina deynê hilbijartî tê hesibandin: balans naguhere û deynê mayî kêm dibe.");
+        ? tx(language, "Kayıt silinmez; tutarı, tarihi, ana başlığı ve kişisi aynen kalır. Kasa bakiyesi ve gider toplamı değişmez; kayıt Borç Detay'da alacak olarak görünür.", "The record is kept with its amount, date, title and person. The balance and expense total do not change; it shows as a receivable in Debt Details.", "Qeyd nayê jêbirin; meblağ, dîrok, sernav û kes wek xwe dimînin. Balans naguhere; qeyd di Hûrguliyên Deynê de xuya dike.")
+        : tx(language, "Kayıt silinmez; tutarı, tarihi, ana başlığı ve kişisi aynen kalır. Seçilen kasaya aynı tutarda “Borç alındı” geliri yazılır; geri ödemeyi o kasa “Borç öde” ile yapar.", "The record is kept as it is. A matching “Borrowed” income is written to the chosen kasa, which repays with “Repay debt”.", "Qeyd wek xwe dimîne. Di qaseya hilbijartî de dahata “Deyn hat girtin” tê nivîsandin.")
+      : tx(language, "Bu gelir, seçilen borcun geri ödemesi sayılır: bakiye ve gelir toplamı aynı kalır, kalan alacak düşer. Borçlu sistemdeki bir kasaysa o kasaya aynı tutarda “Borç ödemesi” gideri yazılır.", "This income counts as a repayment of the chosen debt: the balance and income total stay the same and the amount owed drops. If the debtor is a kasa in the system, a matching “Debt payment” expense is written there.", "Ev dahat wek vegerandina deynê hilbijartî tê hesibandin: balans naguhere û deynê mayî kêm dibe.");
 
   return (
     <div className="overlay">

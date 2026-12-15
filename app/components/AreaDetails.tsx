@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { MoneyStack } from "./MoneyStack";
 import { localizeData, tx } from "../lib/i18n";
 import { combineByCurrency, date, toUsd } from "../lib/finance";
-import { isDebtLeg, kasaDebtByCurrency } from "../lib/debts";
+import { isStatExcluded, kasaDebtByCurrency } from "../lib/debts";
 import type { CashAccountSummary, KasaSection, Language, Page, RecordItem } from "../lib/types";
 import { NO_WORKSPACE, noWorkspaceLabel, workspaceKeyOf } from "./KasaManage";
 
@@ -86,8 +86,8 @@ export function AreaDetails({
         balance: combineByCurrency([{ rows: inc }, { rows: exp, sign: -1 }]),
         // Kasaya giren her para gelirdir (alınan borç dahil); kasadan çıkan her para giderdir (borç geri ödemesi dahil).
         // Borç veren kasanın verdiği borç ve geri aldığı tahsilat ise gelir/gider sayılmaz (yalnız bakiyeye girer).
-        inBy: combineByCurrency([{ rows: inc.filter((x) => inPeriod(x) && !isDebtLeg(x)) }]),
-        outBy: combineByCurrency([{ rows: exp.filter((x) => inPeriod(x) && !isDebtLeg(x)) }]),
+        inBy: combineByCurrency([{ rows: inc.filter((x) => inPeriod(x) && !isStatExcluded(x)) }]),
+        outBy: combineByCurrency([{ rows: exp.filter((x) => inPeriod(x) && !isStatExcluded(x)) }]),
         debt: kasaDebtByCurrency(records, name),
         last: [...inc, ...exp].map((x) => x.date).filter(Boolean).sort().pop() ?? "",
         count: inc.length + exp.length,

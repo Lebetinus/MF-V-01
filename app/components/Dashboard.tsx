@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { PersonChip } from "./shared";
 import { localizeData, tx } from "../lib/i18n";
 import { combineByCurrency, date, money, moneyBreakdown, total } from "../lib/finance";
-import { isDebtLeg } from "../lib/debts";
+import { isStatExcluded } from "../lib/debts";
 import { makeIsTransferLeg } from "../lib/transfers";
 import type { CashTransfer, Language, Page, RecordItem } from "../lib/types";
 import type { AnalysisTab } from "./Analysis";
@@ -66,8 +66,8 @@ export function Dashboard({
   // gelir/gider/net toplamlarına ve analize girmez; borç alan kasanın alınan borcu (gelir) ve geri ödemesi (gider) girer.
   // Kasa aktarımları da öyle: iki tarafı (gönderende gider, alanda gelir) bakiyeye girer, gelir/gider/net/analiz toplamlarına girmez.
   const isTransferLeg = makeIsTransferLeg(cashTransfers);
-  const incomeRows = records.filter((x) => x.kind === "income" && !isDebtLeg(x) && !isTransferLeg(x));
-  const expenseRows = records.filter((x) => x.kind === "expense" && !isDebtLeg(x) && !isTransferLeg(x));
+  const incomeRows = records.filter((x) => x.kind === "income" && !isStatExcluded(x) && !isTransferLeg(x));
+  const expenseRows = records.filter((x) => x.kind === "expense" && !isStatExcluded(x) && !isTransferLeg(x));
   const linkedIncomeRows = records.filter((x) => x.kind === "income" && x.cashAccount);
   const linkedExpenseRows = records.filter((x) => x.kind === "expense" && x.cashAccount);
   // Kasa bakiyesi = kasalardaki gelir − gider (aktarım ve borç tarafları dahil).
@@ -81,8 +81,8 @@ export function Dashboard({
   const [picked, setPicked] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const analysisRecords = picked.length ? records.filter((x) => picked.includes(kasaOf(x))) : records;
-  const aIncome = analysisRecords.filter((x) => x.kind === "income" && !isDebtLeg(x) && !isTransferLeg(x));
-  const aExpense = analysisRecords.filter((x) => x.kind === "expense" && !isDebtLeg(x) && !isTransferLeg(x));
+  const aIncome = analysisRecords.filter((x) => x.kind === "income" && !isStatExcluded(x) && !isTransferLeg(x));
+  const aExpense = analysisRecords.filter((x) => x.kind === "expense" && !isStatExcluded(x) && !isTransferLeg(x));
   const aIncomeTotal = total(aIncome);
   const aExpenseTotal = total(aExpense);
   const aIncomeBy = combineByCurrency([{ rows: aIncome }]);
@@ -99,8 +99,8 @@ export function Dashboard({
   // Dönem (ay) seçimi: dönem geliri / gideri yalnız seçili ayın kayıtlarını toplar.
   const monthOf = (x: RecordItem) => (x.date || "").slice(0, 7);
   const nowKey = new Date().toISOString().slice(0, 7);
-  const monthKeys = [...new Set([...records.filter((x) => (x.kind === "income" || x.kind === "expense") && !isDebtLeg(x) && !isTransferLeg(x)).map(monthOf).filter(Boolean), nowKey])].sort().reverse();
-  const hasData = (k: string) => records.some((x) => (x.kind === "income" || x.kind === "expense") && !isDebtLeg(x) && !isTransferLeg(x) && monthOf(x) === k);
+  const monthKeys = [...new Set([...records.filter((x) => (x.kind === "income" || x.kind === "expense") && !isStatExcluded(x) && !isTransferLeg(x)).map(monthOf).filter(Boolean), nowKey])].sort().reverse();
+  const hasData = (k: string) => records.some((x) => (x.kind === "income" || x.kind === "expense") && !isStatExcluded(x) && !isTransferLeg(x) && monthOf(x) === k);
   const defaultMonth = hasData(nowKey) ? nowKey : monthKeys.find(hasData) ?? nowKey;
   const [period, setPeriod] = useState<string | null>(null);
   const periodKey = period ?? defaultMonth;
@@ -296,7 +296,7 @@ export function Dashboard({
                   {visibleKasas.map((name) => {
                     const rows = records.filter((x) => kasaOf(x) === name);
                     // Borç veren tarafın borç kayıtları (lent/collected) bu gelir/gider/net sütunlarına girmez.
-                    const statRows = rows.filter((x) => !isDebtLeg(x));
+                    const statRows = rows.filter((x) => !isStatExcluded(x));
                     const inc = combineByCurrency([{ rows: statRows.filter((x) => x.kind === "income") }]);
                     const exp = combineByCurrency([{ rows: statRows.filter((x) => x.kind === "expense") }]);
                     const net = combineByCurrency([{ rows: statRows.filter((x) => x.kind === "income") }, { rows: statRows.filter((x) => x.kind === "expense"), sign: -1 }]);

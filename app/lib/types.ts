@@ -64,7 +64,7 @@ export type RecordItem = {
   cashAccountId?: number | null;
   // Borç (kasalar arası; bkz. app/lib/debts.ts): lent (borç verenin gideri) | borrowed (borç alanın geliri) |
   // repay (borçlunun geri ödeme gideri) | collected (alacaklının tahsilat geliri); boş = borç değil. Dördü de kasa
-  // bakiyesine girer; lent ve collected gelir/gider istatistiklerine girmez. debtCashAccountId = karşı kasa,
+  // bakiyesine ve gelir/gider istatistiklerine girer. debtCashAccountId = karşı kasa,
   // debtLinkId = aynı işlemin karşı kasadaki kaydı.
   debtRole?: string;
   debtCashAccountId?: number | null;

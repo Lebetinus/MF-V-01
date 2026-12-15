@@ -9,9 +9,8 @@ import { canAccessCashAccount, canWriteCashAccount } from "./cash-access";
 // aktarımı gibi; bkz. transfers.ts). İki kayıt debt_link_id ile birbirine bağlıdır (ikiz):
 //  - Borç ver  A → B:  A'da "lent" gider      +  B'de "borrowed" gelir
 //  - Borç öde  B → A:  B'de "repay" gider     +  A'da "collected" gelir
-// Kasa bakiyesine dördü de girer. Gelir/gider istatistiklerine yalnız borç alan tarafın kayıtları (borrowed, repay)
-// girer; borç veren kasanın "lent" ve "collected" kayıtları istatistiğe girmez (para çıkar ve geri döner, sermaye
-// gibi). İstemci de aynı kuralı uygular (app/lib/debts.ts isDebtLeg). Geçmiş kayıtlar hiçbir zaman değiştirilmez.
+// Dördü de kasa bakiyesine ve gelir/gider istatistiklerine girer: verilen borç borç veren kasanın gideri, tahsilat
+// geliridir (istemci: app/lib/debts.ts). Geçmiş kayıtlar hiçbir zaman değiştirilmez.
 
 export const DEBT_ROLES = ["lent", "borrowed", "repay", "collected"] as const;
 export type DebtRole = (typeof DEBT_ROLES)[number];
@@ -197,7 +196,7 @@ export async function runDebtOperation(
 // alan kişinin adı kaydın "Kişi" alanında durur (yalnız bilgi). Karşı kasa olmadığı için her işlem TEK kayıttır:
 //  - Borç ver:     borç veren kasada "lent" gider       (debtCashAccountId boş, debtParty = proje adı)
 //  - Tahsil et:    aynı kasada "collected" gelir        (geri ödenen para kasaya döner)
-// İkisi de bakiyeye girer, gelir/gider istatistiğine girmez (isDebtLeg). Kalan alacak = lent − collected,
+// İkisi de bakiyeye ve gelir/gider istatistiğine girer. Kalan alacak = lent − collected,
 // (kasa, proje, para birimi) başına. Proje adı büyük/küçük harf ve boşluk farkı gözetilmeden eşleşir.
 // ---------------------------------------------------------------------------------------------------------------
 

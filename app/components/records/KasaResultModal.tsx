@@ -4,7 +4,7 @@ import { useState } from "react";
 import { downloadWorkbook, newWorkbook } from "../../lib/excel";
 import { tx, localizeData } from "../../lib/i18n";
 import { combineByCurrency, date, money, moneyBreakdown, total } from "../../lib/finance";
-import { isDebtLeg } from "../../lib/debts";
+import { isStatExcluded } from "../../lib/debts";
 import type { Language, RecordItem } from "../../lib/types";
 
 // "Sonuç Oluştur" ile açılan kasa özet raporu — bir kasanın Gelir/Gider
@@ -31,11 +31,11 @@ export function computeKasaReportData(name: string, allRecords: RecordItem[]): K
     name,
     incomeRows,
     expenseRows,
-    totalInByCurrency: combineByCurrency([{ rows: incomeRows.filter((x) => !isDebtLeg(x)) }]),
-    totalOutByCurrency: combineByCurrency([{ rows: expenseRows.filter((x) => !isDebtLeg(x)) }]),
+    totalInByCurrency: combineByCurrency([{ rows: incomeRows.filter((x) => !isStatExcluded(x)) }]),
+    totalOutByCurrency: combineByCurrency([{ rows: expenseRows.filter((x) => !isStatExcluded(x)) }]),
     totalByCurrency: combineByCurrency([{ rows: incomeRows }, { rows: expenseRows, sign: -1 }]),
-    totalInAmount: total(incomeRows.filter((x) => !isDebtLeg(x))),
-    totalOutAmount: total(expenseRows.filter((x) => !isDebtLeg(x))),
+    totalInAmount: total(incomeRows.filter((x) => !isStatExcluded(x))),
+    totalOutAmount: total(expenseRows.filter((x) => !isStatExcluded(x))),
   };
 }
 

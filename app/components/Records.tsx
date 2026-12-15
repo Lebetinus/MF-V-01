@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Title, DeleteConfirmModal } from "./shared";
-import { debtPairs, isDebtLeg, kasaDebtByCurrency, kasaDebtStatus } from "../lib/debts";
+import { debtPairs, isStatExcluded, kasaDebtByCurrency, kasaDebtStatus } from "../lib/debts";
 import { DebtModal, type DebtModalMode } from "./DebtModal";
 import { DebtMarkModal } from "./DebtMarkModal";
 import { FxExchangeModal } from "./FxModals";
@@ -987,7 +987,7 @@ export function Records({
                   <h3>
                     {tx(language, "Gelirler", "Income", "Dahat")}
                     <strong className="positive">
-                      {moneyBreakdown(combineByCurrency([{ rows: kasaIncomeRows.filter((x) => !isDebtLeg(x)) }]))}
+                      {moneyBreakdown(combineByCurrency([{ rows: kasaIncomeRows.filter((x) => !isStatExcluded(x)) }]))}
                     </strong>
                   </h3>
                   <small>
@@ -1009,7 +1009,7 @@ export function Records({
                   <h3>
                     {tx(language, "Giderler", "Expenses", "Mesref")}
                     <strong className="negative">
-                      {moneyBreakdown(combineByCurrency([{ rows: kasaExpenseRows.filter((x) => !isDebtLeg(x)) }]))}
+                      {moneyBreakdown(combineByCurrency([{ rows: kasaExpenseRows.filter((x) => !isStatExcluded(x)) }]))}
                     </strong>
                   </h3>
                   <small>

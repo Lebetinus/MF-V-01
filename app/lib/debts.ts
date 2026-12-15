@@ -3,23 +3,24 @@ import type { RecordItem } from "./types";
 // Kasalar arası borç (sunucu mantığı: app/api/_lib/debts.ts). Her işlem iki kayıt yazar:
 //  Borç ver A → B:  lent      (A'da gider)  +  borrowed  (B'de gelir)
 //  Borç öde B → A:  repay     (B'de gider)  +  collected (A'da gelir)
-// Kasa bakiyesine dördü de girer. Gelir/gider istatistiklerine (kasa kartlarındaki ↗/↘, Ana Sayfa, Analiz, Alan
-// Detayları, kasa sayfasındaki Gelir/Gider toplamları) borç alan tarafın borrowed ve repay kayıtları girer; borç
-// veren kasanın lent ve collected kayıtları girmez (para çıkar ve geri döner: sermaye gibi).
+// Dördü de hem kasa bakiyesine hem gelir/gider istatistiklerine (kasa kartlarındaki ↗/↘, Ana Sayfa, Analiz, Alan
+// Detayları, kasa sayfasındaki Gelir/Gider toplamları) girer: borç veren kasa için verilen borç bir gider, geri alınan
+// tahsilat bir gelirdir; borç alan kasa için alınan borç gelir, geri ödeme giderdir. Böylece her kasada
+// gelir − gider = bakiye olur.
 
 // Sistem dışı kasaya / projeye borç (sunucu: app/api/_lib/debts.ts runPartyDebtOperation): karşı kasa sistemde
 // olmadığı için tek kayıt yazılır — borç veren kasada "lent" gider, tahsilatta "collected" gelir; debtParty = borç
 // alan kasanın / projenin adı, person = parayı alan kişi (yalnız bilgi). Bunlar da borç veren tarafın kayıtlarıdır:
-// bakiyeye girer, gelir/gider istatistiğine girmez. Proje adı büyük/küçük harf ve boşluk farkı gözetmeden eşleşir.
+// bakiyeye ve gelir/gider istatistiğine girer. Proje adı büyük/küçük harf ve boşluk farkı gözetmeden eşleşir.
 export const normalizeParty = (name: string) => name.trim().replace(/\s+/g, " ");
 export const partyKey = (name: string) => normalizeParty(name).toLocaleUpperCase("tr-TR");
 // Sistem dışı kasaya / projeye borç kaydı mı.
 export const isPartyDebt = (x: Pick<RecordItem, "debtRole" | "debtCashAccountId" | "debtParty">) =>
   (x.debtRole === "lent" || x.debtRole === "collected") && x.debtCashAccountId == null && Boolean(x.debtParty?.trim());
 
-// true = gelir/gider istatistiklerinin DIŞINDA tutulan borç kaydı (borç veren tarafın kayıtları).
-// Döviz bozdurma kayıtları (fxRole) da aynı şekilde bakiyeye girer, gelir/gider istatistiğine girmez.
-export const isDebtLeg = (x: Pick<RecordItem, "debtRole" | "fxRole">) => x.debtRole === "lent" || x.debtRole === "collected" || Boolean(x.fxRole);
+// true = bakiyeye girip gelir/gider istatistiklerinin DIŞINDA tutulan kayıt: yalnız döviz bozdurma kayıtları (fxRole;
+// kasa içinde bir birimin ötekine çevrilmesi, gerçek gelir/gider değil). Borç kayıtlarının dördü de istatistiğe girer.
+export const isStatExcluded = (x: Pick<RecordItem, "fxRole">) => Boolean(x.fxRole);
 // Herhangi bir borç kaydı mı (dört rolden biri).
 export const isDebtRecord = (x: Pick<RecordItem, "debtRole">) => Boolean(x.debtRole);
 // Borç veren (alacaklı) tarafın kaydı mı.

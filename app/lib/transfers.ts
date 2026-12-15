@@ -3,7 +3,7 @@ import type { CashTransfer, RecordItem } from "./types";
 // Kasa aktarımının iki kaydı (gönderende X "gider", alanda X "gelir"; ikisi de "Kasa Aktarımı")
 // paranın kasalar arasında yer değiştirmesidir; yeni gelir veya gider
 // değildir. Kasa bakiyelerine girerler ama gelir/gider/net toplamlarına ve
-// analize girmezler (borç kayıtlarındaki isDebtLeg ile aynı mantık).
+// analize girmezler (döviz bozdurma kayıtlarındaki isStatExcluded ile aynı mantık).
 export function transferLegIds(cashTransfers: Pick<CashTransfer, "fromRecordId" | "toRecordId" | "status">[]): Set<number> {
   const ids = new Set<number>();
   for (const t of cashTransfers) {
