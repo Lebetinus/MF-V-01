@@ -38,8 +38,6 @@ export type RecordItem = {
   amount: number;
   currency: string;
   project: string;
-  // Konu: ana başlığın altındaki kısa konu (eski kayıtlarda boş).
-  subject?: string;
   tags: string[];
   // Kayda iliştirilen dış bağlantı (http/https); yoksa boş.
   link?: string;

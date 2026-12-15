@@ -60,7 +60,6 @@ export const POST = withErrorHandling(async (request: Request) => {
       amount: item.amount,
       currency: item.currency,
       project: item.project,
-      subject: item.subject,
       tags: item.tags,
       link: item.link,
       cashAccount: item.cashAccount || fallbackKasaNameFor(item.kind),

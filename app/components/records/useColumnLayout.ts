@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 // DEFAULT_COLUMN_ORDER'ın başlangıç durumudur.
 export type ColumnId = "date" | "title" | "workspace" | "documents" | "detail" | "messages" | "person" | "amount" | "location" | "tags" | "debt" | "action";
 // Ana görünüm: Tarih, Ana Başlık, Detay, Çalışma Alanı, Kişi, Belgeler, Miktar, Etiket, İşlem. Mesajlar ve Kasa Yeri ana
-// tabloda yok. Konu tabloda gösterilmez (kayıt detay panelinde ve Excel'de var); yerini Detay aldı (not tabloda gösterilmez).
+// tabloda yok; not da tabloda gösterilmez (kayıt panelinde okunur).
 const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "detail", "workspace", "person", "documents", "amount", "tags", "debt", "action"];
 // Detay/Not ve Mesajlar öntanımlı olarak en dar iki sütun — uzun metin
 // satıra sığmayınca satırı büyütmek yerine tek satırda "..." ile kesilir
@@ -54,7 +54,7 @@ export function useColumnLayout() {
       if (saved) {
         const parsed = JSON.parse(saved) as { order?: string[]; widths?: Partial<Record<string, number>> };
         if (Array.isArray(parsed.order)) {
-          // Kaldırılan "Konu" sütunu kayıtlı sıralarda yerini (ve genişliğini) Detay/Not'a bırakır.
+          // Kaldırılan "Konu" sütunu kayıtlı sıralarda yerini (ve genişliğini) Detay'a bırakır.
           const savedOrder = parsed.order.includes("detail") ? parsed.order : parsed.order.map((id) => (id === "subject" ? "detail" : id));
           // Gizliyken kaydedilmiş dar Detay genişliği (110) yeni varsayılanı ezmesin.
           if (!parsed.order.includes("detail") && parsed.widths) {

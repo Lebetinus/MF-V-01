@@ -99,7 +99,7 @@ export function RecentMovements({
       if (kind && x.kind !== kind) return false;
       if (currency && x.currency !== currency) return false;
       if (needle) {
-        const hay = [x.source, x.subject ?? "", x.person, x.detail, x.note, x.cashAccount, x.project, ...(x.tags ?? [])]
+        const hay = [x.source, x.person, x.detail, x.note, x.cashAccount, x.project, ...(x.tags ?? [])]
           .join(" ")
           .toLocaleLowerCase("tr");
         if (!hay.includes(needle)) return false;
@@ -235,7 +235,7 @@ export function RecentMovements({
           <input
             type="search"
             value={search}
-            placeholder={tx(language, "Başlık, konu, kişi, detay…", "Title, subject, person, note…", "Sernav, mijar, kes, nîşe…")}
+            placeholder={tx(language, "Başlık, kişi, detay…", "Title, person, detail…", "Sernav, kes, hûragahî…")}
             onChange={(e) => { setSearch(e.target.value); resetLimit(); }}
           />
         </label>
@@ -264,7 +264,7 @@ export function RecentMovements({
             <table>
               {/* Sütunlar yüzde olarak paylaşılır: tablo kutuya sığar, Miktar sütunu yatay kaydırmada kaybolmaz. */}
               <colgroup>
-                {[11, 12, 8, 19, 12, 10, 15, 13].map((w, i) => (
+                {[11, 13, 8, 22, 11, 22, 13].map((w, i) => (
                   <col key={i} style={{ width: `${w}%` }} />
                 ))}
               </colgroup>
@@ -274,7 +274,6 @@ export function RecentMovements({
                   <th>{tx(language, "Kasa", "Cash account", "Qase")}</th>
                   <th>{tx(language, "Tür", "Type", "Cure")}</th>
                   <th>{tx(language, "Ana Başlık", "Main Category", "Sernavê Sereke")}</th>
-                  <th>{tx(language, "Konu", "Subject", "Mijar")}</th>
                   <th>{tx(language, "Kişi", "Person", "Kes")}</th>
                   <th>{tx(language, "Detay", "Detail", "Hûragahî")}</th>
                   <th className="amount">{tx(language, "Miktar", "Amount", "Meblağ")}</th>
@@ -283,7 +282,7 @@ export function RecentMovements({
               <tbody>
                 {shown.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="empty">
+                    <td colSpan={7} className="empty">
                       {tx(
                         language,
                         "Bu filtrelere uyan kayıt yok. Tarih aralığını genişletmeyi deneyin.",
@@ -312,7 +311,6 @@ export function RecentMovements({
                         {localizeData(x.source, language)}
                       </button>
                     </td>
-                    <td><span className="cellDetailText" title={x.subject ?? ""}>{localizeData(x.subject ?? "", language)}</span></td>
                     <td>{x.person ? <PersonChip name={x.person}>{localizeData(x.person, language)}</PersonChip> : null}</td>
                     <td><span className="cellDetailText" title={x.detail}>{localizeData(x.detail, language)}</span></td>
                     <td className="amount">
