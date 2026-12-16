@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { copyableAmount, groupAmount, money, parseAmountText, ungroupAmount } from "../app/lib/finance.ts";
+import { withOldSyrianPound } from "../app/lib/fx.ts";
 import { parseSheetNumber } from "../app/lib/sheet.ts";
 
 const plain = (v, c) => money(v, c).replace(/ /g, " ");
@@ -35,6 +36,12 @@ test("money: the amount box groups digits while typing", () => {
   assert.equal(groupAmount("20000", 10, 2), "20,000.00");
   assert.equal(groupAmount(""), "");
   assert.equal(ungroupAmount("20,000.50"), "20000.50");
+});
+
+test("rates: the automatic SYP rate is converted to the old pound the records use", () => {
+  assert.deepEqual(withOldSyrianPound({ SYP: 121.834619, EUR: 0.93 }), { SYP: 12183.46, EUR: 0.93 });
+  assert.deepEqual(withOldSyrianPound({ SYP: 13000 }), { SYP: 13000 });
+  assert.deepEqual(withOldSyrianPound({ EUR: 0.93 }), { EUR: 0.93 });
 });
 
 test("note sheets: a single comma before three digits separates thousands", () => {
