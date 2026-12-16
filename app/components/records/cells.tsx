@@ -9,7 +9,7 @@ import { tx, localizeData } from "../../lib/i18n";
 import { date, money, toUsd, type ExchangeRates } from "../../lib/finance";
 import type { CashAccountSummary, CashTransfer, KasaSection, Language, RecordItem, RecordsView } from "../../lib/types";
 import { DocCell } from "./documents";
-import { fxRateLabel } from "../../lib/fx";
+import { formatRate, fxRateLabel } from "../../lib/fx";
 import type { ColumnId } from "./useColumnLayout";
 import { Money } from "../Money";
 
@@ -231,7 +231,7 @@ export function renderCell(
           ? undefined
           : usd === null
             ? tx(language, "Bu para birimi için kur bulunamadı (Ayarlar > Döviz Kurları)", "No rate available for this currency (Settings > Exchange Rates)", "Ji bo vê diravê kur nehat dîtin")
-            : `≈ ${money(usd, "USD")}\n1 USD = ${exchangeRates[x.currency]} ${x.currency}\n${tx(language, "Günlük kur", "Daily rate", "Kurê rojane")}`;
+            : `≈ ${money(usd, "USD")}\n1 USD = ${formatRate(exchangeRates[x.currency])} ${x.currency}\n${tx(language, "Günlük kur", "Daily rate", "Kurê rojane")}`;
         const amountEl = <span className={`${x.kind === "income" ? "amountIncome" : x.kind === "expense" ? "amountExpense" : ""}${tip ? " hasRateTip" : ""}`} title={tip}><Money v={x.amount} c={x.currency} /></span>;
         // Çevrilmiş kayıt / döviz bozdurma: ilk tutar ve kullanılan kur küçük yazıyla altta (bilgi).
         if (x.originalCurrency && x.originalAmount != null) {

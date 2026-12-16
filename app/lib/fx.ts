@@ -12,6 +12,14 @@ export function fxConvert(amount: number, from: string, to: string, rate: number
   return round2(amount * rate);
 }
 
+// Suriye Ocak 2026'da liradan iki sıfır attı (100 eski = 1 yeni). Kur servisi yeni lirayı verir (1 USD ≈ 120),
+// kayıtlar ise eski lirayla girilir (1 USD ≈ 12.000): otomatik kur eski liraya çevrilir. Servis eski lirayı verirse
+// (1000'in üstünde) kur olduğu gibi kalır. Elle girilen kur bu işlevden geçmez.
+export function withOldSyrianPound(rates: Record<string, number>): Record<string, number> {
+  const syp = rates.SYP;
+  return syp > 0 && syp < 1000 ? { ...rates, SYP: round2(syp * 100) } : rates;
+}
+
 // Kurun ne anlama geldiği: "1 USD = … SYP" ya da "1 EUR = … SYP". [solda 1 olan birim, sağdaki birim]
 export function fxRateUnits(from: string, to: string): [string, string] {
   if (from === "USD") return ["USD", to];

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "../../../db";
 import { settings } from "../../../db/schema";
+import { withOldSyrianPound } from "../../lib/fx";
 
 // Günlük kur: open.er-api.com (anahtarsız, günde bir güncellenir). Kurlar "1 USD = X birim".
 export const RATE_CURRENCIES = ["EUR", "TRY", "IQD", "SYP", "AED"] as const;
@@ -54,6 +55,7 @@ export async function readRatesInfo(force = false): Promise<RatesInfo> {
     }
   }
   const manual = (row?.exchangeRates as Record<string, number>) ?? {};
-  const auto = (row?.autoExchangeRates as Record<string, number>) ?? {};
+  // Veritabanında servisin verdiği ham kur durur; eski liraya çevirme okurken yapılır.
+  const auto = withOldSyrianPound((row?.autoExchangeRates as Record<string, number>) ?? {});
   return { manual, auto, date: row?.autoExchangeRatesDate ?? null, rates: { ...auto, ...manual } };
 }

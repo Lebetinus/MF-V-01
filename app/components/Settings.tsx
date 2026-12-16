@@ -764,7 +764,7 @@ function ExchangeRatesPanel({ language, info, onSaved }: { language: Language; i
   const CODES: { code: string; name: [string, string, string] }[] = [
     { code: "EUR", name: ["Euro", "Euro", "Euro"] },
     { code: "TRY", name: ["Türk Lirası", "Turkish Lira", "Lîreya Tirkî"] },
-    { code: "SYP", name: ["Suriye Lirası", "Syrian Pound", "Lîreya Sûrî"] },
+    { code: "SYP", name: ["Suriye Lirası (eski)", "Syrian Pound (old)", "Lîreya Sûrî (kevn)"] },
     { code: "IQD", name: ["Irak Dinarı", "Iraqi Dinar", "Dînarê Iraqî"] },
   ];
   const toText = (r: Record<string, number>) => Object.fromEntries(CODES.map((c) => [c.code, r[c.code] ? String(r[c.code]) : ""]));
@@ -844,7 +844,7 @@ function ExchangeRatesPanel({ language, info, onSaved }: { language: Language; i
           <small>{info.date ? tx(language, "Son otomatik güncelleme: ", "Last automatic update: ", "Nûvekirina dawî: ") + info.date : tx(language, "Henüz otomatik kur alınmadı.", "No automatic rates yet.", "Hê kur nehatiye girtin.")}</small>
           {message && <small>{message}</small>}
         </div>
-        <small className="listKasaHint">{tx(language, "Kuru tanımlı olmayan para birimlerinin karşılığı tabloda \"?\" görünür. USD tutarlar için dönüşüm gerekmez.", "Currencies without a rate show \"?\" in the table. USD amounts need no conversion.", "Diravên bê kur di tabloyê de \"?\" xuya dikin.")}</small>
+        <small className="listKasaHint">{tx(language, "Kuru tanımlı olmayan para birimlerinin karşılığı tabloda \"?\" görünür. USD tutarlar için dönüşüm gerekmez. SYP kuru eski liraya göredir (100 eski = 1 yeni lira).", "Currencies without a rate show \"?\" in the table. USD amounts need no conversion. The SYP rate is for the old pound (100 old = 1 new).", "Diravên bê kur di tabloyê de \"?\" xuya dikin. Kurê SYP li gorî lîreya kevn e (100 kevn = 1 nû).")}</small>
       </div>
     </div>
   );
