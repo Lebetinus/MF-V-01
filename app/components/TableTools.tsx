@@ -4,12 +4,14 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { tx } from "../lib/i18n";
 import type { Language } from "../lib/types";
 import { CopyAmount, Money } from "./Money";
+import { setupStickyScroll } from "./stickyScroll";
 
 // Tablo araçları (her bölümdeki tablolara uygulanır):
 // 1) Sütun genişliği: başlığın sağ kenarındaki tutamaçtan sürükleyerek daraltma/genişletme (çift tıklama sıfırlar,
 //    ayar tarayıcıda hatırlanır).
 // 2) Hücre hesabı (Excel gibi): hücrelere tıklayıp sürükleyerek (Ctrl ile tek tek, Shift ile aralık) seçin; seçilen
 //    sayısal hücrelerin Toplam / Ortalama / Sayı / En az / En çok değerleri altta görünür.
+// 3) Yatay kaydırma çubuğu: tablo kutuya sığmıyorsa çubuk ekranın altında hep görünür (bkz. stickyScroll.ts).
 // DOM üzerinde çalışır; böylece mevcut tabloların işaretlemesine dokunmadan her yere takılabilir.
 type Stats = { count: number; cells: number; sums: Record<string, number>; min: number; max: number; avg: number };
 
@@ -50,6 +52,22 @@ function setupResize(container: HTMLElement, id: string): () => void {
   const tables = () => [...container.querySelectorAll("table")] as HTMLTableElement[];
   const ths = (table: HTMLTableElement) => [...table.querySelectorAll("thead th")] as HTMLElement[];
 
+  // Sabit düzende <col> genişliği başlığınkini ezer: <colgroup> varsa genişlik oraya yazılır. Yazılmazsa sürüklenen sütun
+  // yerine tablonun tamamı büyür.
+  const originalCols = new Map<HTMLElement, string>();
+  function setWidths(table: HTMLTableElement, widths: number[]) {
+    const cols = [...table.querySelectorAll<HTMLElement>(":scope > colgroup > col")];
+    table.style.tableLayout = "fixed";
+    table.style.width = `${widths.reduce((a, b) => a + b, 0)}px`;
+    ths(table).forEach((th, i) => {
+      th.style.width = `${widths[i]}px`;
+      const col = cols[i];
+      if (!col) return;
+      if (!originalCols.has(col)) originalCols.set(col, col.style.width);
+      col.style.width = `${widths[i]}px`;
+    });
+  }
+
   function applyStored(table: HTMLTableElement, ti: number) {
     let saved: number[] | null = null;
     try {
@@ -57,9 +75,7 @@ function setupResize(container: HTMLElement, id: string): () => void {
     } catch {}
     const heads = ths(table);
     if (!saved || saved.length !== heads.length) return;
-    table.style.tableLayout = "fixed";
-    table.style.width = `${saved.reduce((a, b) => a + b, 0)}px`;
-    heads.forEach((th, i) => (th.style.width = `${saved![i]}px`));
+    setWidths(table, saved);
   }
 
   function decorate() {
@@ -90,6 +106,10 @@ function setupResize(container: HTMLElement, id: string): () => void {
     table.style.tableLayout = "";
     table.style.width = "";
     ths(table).forEach((th) => (th.style.width = ""));
+    table.querySelectorAll<HTMLElement>(":scope > colgroup > col").forEach((col) => {
+      const width = originalCols.get(col);
+      if (width !== undefined) col.style.width = width;
+    });
   }
 
   function startDrag(e: MouseEvent, table: HTMLTableElement, ti: number, th: HTMLElement) {
@@ -97,17 +117,14 @@ function setupResize(container: HTMLElement, id: string): () => void {
     e.stopPropagation();
     const heads = ths(table);
     const widths = heads.map((h) => Math.round(h.getBoundingClientRect().width));
-    table.style.tableLayout = "fixed";
-    heads.forEach((h, i) => (h.style.width = `${widths[i]}px`));
-    table.style.width = `${widths.reduce((a, b) => a + b, 0)}px`;
+    setWidths(table, widths);
     const index = heads.indexOf(th);
     const startX = e.clientX;
     const base = widths[index];
     document.body.classList.add("noSelectDragging");
     const onMove = (ev: MouseEvent) => {
       widths[index] = Math.min(700, Math.max(48, Math.round(base + ev.clientX - startX)));
-      th.style.width = `${widths[index]}px`;
-      table.style.width = `${widths.reduce((a, b) => a + b, 0)}px`;
+      setWidths(table, widths);
     };
     const onUp = () => {
       window.removeEventListener("mousemove", onMove);
@@ -332,6 +349,7 @@ export function TableTools({
     const cleanups: (() => void)[] = [];
     if (resize) cleanups.push(setupResize(el, id));
     if (calc) cleanups.push(setupCalc(el, setStats));
+    cleanups.push(setupStickyScroll(el));
     return () => cleanups.forEach((fn) => fn());
   }, [id, resize, calc]);
 

@@ -261,7 +261,8 @@ export function RecentMovements({
 
       <div className="recordsGrid">
         <div>
-          <TableTools id="recent-movements" language={language} className="recordsTable recentTable">
+          {/* "-2": sütun sürükleyince tüm tabloyu büyüten eski hatanın kaydettiği genişlikler kullanılmaz. */}
+          <TableTools id="recent-movements-2" language={language} className="recordsTable recentTable">
             <table>
               {/* Sütunlar yüzde olarak paylaşılır: tablo kutuya sığar, Miktar sütunu yatay kaydırmada kaybolmaz. */}
               <colgroup>
