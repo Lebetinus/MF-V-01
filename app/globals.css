@@ -5333,3 +5333,15 @@ td.amount > span { display: block; }
 td.amount > data:not(:only-child) > .mny { display: inline-flex; width: auto; }
 /* Borç Detay: üç tutar sütunu da uzun bir tutarı ve kopyalama simgesini sığdırır. */
 .lpTable.debtTable > thead > tr > th.num { width: 14%; }
+
+/* Geniş tabloların ekranın altına yapışan yatay kaydırma çubuğu (components/stickyScroll.ts). */
+.stickyScroll { position: sticky; bottom: 0; z-index: 4; overflow-x: auto; overflow-y: hidden; border-radius: 8px; background: #eef1f6; }
+.stickyScroll > div { height: 1px; }
+.stickyScroll::-webkit-scrollbar { height: 14px; }
+.stickyScroll::-webkit-scrollbar-track { border-radius: 8px; background: #e6eaf1; }
+.stickyScroll::-webkit-scrollbar-thumb { border: 3px solid #e6eaf1; border-radius: 8px; background: #8793a6; }
+.stickyScroll::-webkit-scrollbar-thumb:hover { background: #5f6c80; }
+[data-sticky-scroll] { scrollbar-width: none; }
+/* "hidden" yapışmayı engeller; "clip" yuvarlak köşeyi korur, yapışmayı bozmaz. */
+.kasaResultGroup, .archiveAccordion { overflow: clip; }
+@media print { .stickyScroll { display: none; } }
