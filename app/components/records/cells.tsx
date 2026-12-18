@@ -10,7 +10,8 @@ import { date, money, toUsd, type ExchangeRates } from "../../lib/finance";
 import type { CashAccountSummary, CashTransfer, KasaSection, Language, RecordItem, RecordsView } from "../../lib/types";
 import { DocCell } from "./documents";
 import { formatRate, fxRateLabel } from "../../lib/fx";
-import type { ColumnId } from "./useColumnLayout";
+import { DEFAULT_COLUMN_WIDTHS, type ColumnId } from "./useColumnLayout";
+import { autoColumnWidths } from "./autoWidth";
 import { Money } from "../Money";
 
 // 💬 sütununun özeti (bkz. refreshCommentSummaries in Records()).
@@ -44,14 +45,20 @@ export type RecordCellContext = {
 // Tablo çiziminin ek olarak aldığı sütun düzeni, seçim ve sürükleme durumu.
 export type RecordsTableContext = RecordCellContext & {
   columnOrder: ColumnId[];
-  columnWidths: Record<ColumnId, number>;
+  // Elle boyutlandırılan sütunlar; diğerleri içeriğe göre otomatik (bkz. autoWidth.ts).
+  manualWidths: Partial<Record<ColumnId, number>>;
+  // Kayıtlı düzen okunmadan (ilk çizim, sunucu çıktısı) varsayılan genişlikler kullanılır.
+  columnsLoaded: boolean;
+  // Otomatik genişliğin ölçüldüğü satırlar: kasa sayfasında Gelir ve Gider tabloları aynı ölçüyü kullansın diye ikisi birden.
+  widthRows?: RecordItem[];
+  resetWidth: (id: ColumnId) => void;
   kasaSplitActive: boolean;
   selectedIds: Set<number>;
   toggleMany: (list: RecordItem[], on: boolean) => void;
   draggedColumn: ColumnId | null;
   setDraggedColumn: (id: ColumnId | null) => void;
   reorderColumn: (draggedId: ColumnId, targetId: ColumnId) => void;
-  startResize: (e: ReactMouseEvent, id: ColumnId) => void;
+  startResize: (e: ReactMouseEvent, id: ColumnId, startWidth: number) => void;
   cashTransfers: CashTransfer[];
   draggedRowId: number | null;
   dragOverRowId: number | null;
@@ -364,7 +371,10 @@ export function renderRecordsTable(tableRows: RecordItem[], tableCtx: RecordsTab
     kind,
     cashAccounts,
     columnOrder,
-    columnWidths,
+    manualWidths,
+    columnsLoaded,
+    widthRows,
+    resetWidth,
     kasaSplitActive,
     selectedIds,
     toggleMany,
@@ -376,6 +386,12 @@ export function renderRecordsTable(tableRows: RecordItem[], tableCtx: RecordsTab
     draggedRowId,
     dragOverRowId,
     setViewTarget,
+    readOnly,
+    wsOptions,
+    sections,
+    commentSummaries,
+    onCopy,
+    onDebtMark,
   } = tableCtx;
   // Satırın herhangi bir yerine tıklamak kaydın detay panelini açar (eskiden yalnız başlık yazısı açıyordu). Satırdaki
   // düğmeler, bağlantılar, seçim kutusu ve sürükleme tutamacı kendi işini yapar; yazı seçilirken de panel açılmaz.
@@ -389,6 +405,27 @@ export function renderRecordsTable(tableRows: RecordItem[], tableCtx: RecordsTab
   };
   // Borç simgesi sütunu yalnızca tabloda borç hareketi varsa görünür; kasa sayfasında çalışma alanı sütunu gereksizdir.
   const cols = columnOrder.filter((id) => (id !== "debt" || tableRows.some((r) => r.debtRole)) && (id !== "workspace" || !kasaSplitActive));
+  // Sütun genişliği: elle verilen varsa o, yoksa içeriğe göre otomatik.
+  const auto = columnsLoaded
+    ? autoColumnWidths(cols, widthRows ?? tableRows, {
+        language,
+        readOnly,
+        roomy: kasaSplitActive,
+        cashTransfers,
+        canCopy: !!onCopy,
+        canDebtMark: !!onDebtMark,
+        headerLabel: (id) => columnLabel(id, language),
+        workspaceLabel: (x) => {
+          const account = cashAccounts.find((a) => a.name === x.cashAccount);
+          return account ? wsOptions.find((o) => o.key === workspaceKeyOf(account.sectionId, sections))?.label : undefined;
+        },
+        commentText: (x) => {
+          const c = commentSummaries[x.id];
+          return c ? `💬 ${c.lastUserName}: ${c.lastText} ${c.count}` : `💬 ${tx(language, "Yorum ekle", "Add a comment", "Şîrove zêde bike")}`;
+        },
+      })
+    : DEFAULT_COLUMN_WIDTHS;
+  const columnWidths = Object.fromEntries(cols.map((id) => [id, (columnsLoaded && manualWidths[id]) || auto[id]])) as Record<ColumnId, number>;
   const colsTotal = 38 + cols.reduce((t, id) => t + columnWidths[id], 0);
   return (
     <TableTools id={`records-${kind}`} language={language} className="recordsTable resizableTable" resize={false}>
@@ -434,8 +471,8 @@ export function renderRecordsTable(tableRows: RecordItem[], tableCtx: RecordsTab
                 onDragEnd={() => setDraggedColumn(null)}
                 title={tx(
                   language,
-                  "Sürükleyerek sütunu taşı, kenarından tutup genişliğini ayarla",
-                  "Drag to move this column, drag its edge to resize",
+                  "Sürükleyerek sütunu taşı, kenarından tutup genişliğini ayarla (kenara çift tıklayınca içeriğe göre otomatik genişliğe döner)",
+                  "Drag to move this column, drag its edge to resize (double-click the edge to fit the content again)",
                   "Ji bo derbaskirina stûnê bikişîne, ji kêleka wê genîtiyê saz bike",
                 )}
               >
@@ -444,8 +481,12 @@ export function renderRecordsTable(tableRows: RecordItem[], tableCtx: RecordsTab
                   className="colResizeHandle"
                   draggable={false}
                   // ref yalnız fare olayında (startResize içinde) kullanılır, render sırasında değil
-                  onMouseDown={(e) => startResize(e, id)}
+                  onMouseDown={(e) => startResize(e, id, columnWidths[id])}
                   onClick={(e) => e.stopPropagation()}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    resetWidth(id);
+                  }}
                 />
               </th>
             ))}

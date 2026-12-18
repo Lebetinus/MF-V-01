@@ -145,7 +145,7 @@ export function Records({
     return () => document.removeEventListener("mouseover", place);
   }, []);
   const { rowOrder, draggedRowId, setDraggedRowId, dragOverRowId, setDragOverRowId, persistRowOrder, sortMode, changeSortMode } = useRowOrder(kind);
-  const { columnOrder, columnWidths, draggedColumn, setDraggedColumn, reorderColumn, startResize } = useColumnLayout();
+  const { columnOrder, manualWidths, columnsLoaded, draggedColumn, setDraggedColumn, reorderColumn, startResize, resetWidth } = useColumnLayout();
 
   const wsOptions = workspaceOptions(sections);
   const [commentSummaries, setCommentSummaries] = useState<
@@ -344,7 +344,10 @@ export function Records({
       onCopy,
       startRowDrag,
       columnOrder,
-      columnWidths,
+      manualWidths,
+      columnsLoaded,
+      widthRows: orderedRows,
+      resetWidth,
       kasaSplitActive,
       selectedIds,
       toggleMany,
