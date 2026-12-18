@@ -106,7 +106,8 @@ export default function Home() {
   const [noteDeleteId, setNoteDeleteId] = useState<number | null>(null);
   const [logo, setLogo] = useState("");
   const [company, setCompany] = useState("Maliye-Finans");
-  const [modal, setModal] = useState<{ kind: Kind; item?: RecordItem; cashAccount?: string } | null>(
+  // item: düzenlenen kayıt; copy: "Benzerini kaydet" ile bilgileri yeni kayda kopyalanan kayıt.
+  const [modal, setModal] = useState<{ kind: Kind; item?: RecordItem; copy?: RecordItem; cashAccount?: string } | null>(
     null,
   );
   const [recordsSearch, setRecordsSearch] = useState("");
@@ -1056,6 +1057,7 @@ export default function Home() {
               allRecords={contextRecords}
               onAdd={(addKind, cashAccount) => setModal({ kind: addKind, cashAccount })}
               onEdit={(item) => setModal({ kind: item.kind, item })}
+              onCopy={(item) => setModal({ kind: item.kind, copy: item })}
               onDelete={removeRecord}
               onImport={importRecords}
               onRefreshData={() => { refreshRecords(); refreshCashAccounts(); refreshSections(); }}
@@ -1218,6 +1220,7 @@ export default function Home() {
           language={language}
           kind={modal.kind}
           initial={modal.item}
+          copyFrom={modal.copy}
           prefillCashAccount={modal.cashAccount}
           records={records}
           onCreateNote={createNote}
