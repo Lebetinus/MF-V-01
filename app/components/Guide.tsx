@@ -260,14 +260,14 @@ export function Guide({ language }: { language: Language }) {
     },
     {
       id: "expenseDetail",
-      title: tx(language, "Gider Detayları", "Expense Details", "Hûrguliyên Mesrefê"),
+      title: tx(language, "Kısa Raporu Excel'den Yapıştırma", "Pasting a Short Report from Excel", "Rapora Kurt ji Excelê"),
       body: (
         <p>
           {tx(
             language,
-            "Gider kaydında \"Gider Detayları\" bölümünden detay listesini Excel ya da başka bir dosya (PDF, Word, resim…) olarak ekleyebilirsiniz. Dosya biçimi değişmeden olduğu gibi saklanır. Kontrol etmek isteyen kayıttaki ya da listedeki belgeye tıklar: .xlsx dosyaları önizlemede açılır, öteki dosyalar açılır ya da indirilir. Detay dosyaları belgelerle birlikte kayıt başına en fazla 5 dosya, her biri 6 MB olabilir. Eskiden yapıştırılmış detay tabloları görünmeye devam eder.",
-            "In an expense record, \"Expense Details\" lets you add the detail list as an Excel or any other file (PDF, Word, image…). The file is kept exactly as it is. Anyone checking clicks the document on the record or in the list: .xlsx files open in a preview, other files open or download. Together with documents a record holds up to 5 files of 6 MB each. Previously pasted detail tables still show.",
-            "Di qeydeke mesrefê de, ji beşa \"Hûrguliyên Mesrefê\" hûn dikarin lîsteya hûrguliyan wekî pelê Excel an pelekî din zêde bikin. Pel wekî xwe tê parastin; yê ku kontrol dike vedike an dadixe.",
+            "Gelir ya da gider kaydındaki \"Belgeler\" bölümünde raporu iki yolla ekleyebilirsiniz: dosya olarak yükleyin ya da kısa raporu doğrudan Excel'den yapıştırın. Yapıştırmak için Excel veya Google Sheets'te hücreleri kopyalayın, \"Kısa raporu Excel'den yapıştırın\" kutusuna tıklayıp Ctrl+V'ye basın. Hücreleri düzenleyebilir, satır/sütun başlığına sağ tıklayıp ekleyip silebilir, kenarlarından boyutlandırabilirsiniz. İlk satır başlık sayılır. Kaydettikten sonra listedeki \"Detay\" düğmesi tabloyu açar; oradan Excel'e aktarılabilir. En fazla 500 satır ve 50 sütun; daha büyük raporu dosya olarak yükleyin.",
+            "In the \"Documents\" section of an income or expense record you can add a report in two ways: upload it as a file, or paste a short report straight from Excel. To paste, copy the cells in Excel or Google Sheets, click the \"Paste a short report from Excel\" box and press Ctrl+V. You can edit cells, right-click a row/column header to insert or delete, and drag the edges to resize. The first row is the header. After saving, the \"Details\" button in the list opens the table, where it can be exported to Excel. Up to 500 rows and 50 columns; upload larger reports as a file.",
+            "Di beşa \"Belge\" ya qeydeke dahat an mesrefê de hûn dikarin raporê bi du awayan zêde bikin: wekî pel bar bikin an rapora kurt rasterast ji Excelê bi cih bikin. Şaneyan di Excel an Google Sheets de kopî bikin, li qutiyê bitikînin û Ctrl+V bikin. Piştî tomarkirinê bişkoka \"Hûrguliyan\" tabloyê vedike. Herî zêde 500 rêz û 50 stûn.",
           )}
         </p>
       ),
@@ -279,8 +279,8 @@ export function Guide({ language }: { language: Language }) {
         <p>
           {tx(
             language,
-            "Bir kayda Excel, Word, PowerPoint veya PDF dosyası ekleyebilirsiniz (en fazla 5 dosya, dosya başına ~6MB). PDF ve CSV/Excel dosyaları uygulama içinde önizlenebilir; diğer dosya türleri \"İndir\" ile bilgisayarınıza kaydedilir.",
-            "You can attach Excel, Word, PowerPoint or PDF files to a record (up to 5 files, ~6MB each). PDF and CSV/Excel files can be previewed inside the app; other file types are saved to your computer via \"Download\".",
+            "Bir kayda Excel, Word, PowerPoint, PDF ya da resim dosyası ekleyebilirsiniz (en fazla 5 dosya, dosya başına ~6MB). PDF ve CSV/Excel dosyaları uygulama içinde önizlenebilir; diğer dosya türleri \"İndir\" ile bilgisayarınıza kaydedilir.",
+            "You can attach Excel, Word, PowerPoint, PDF or image files to a record (up to 5 files, ~6MB each). PDF and CSV/Excel files can be previewed inside the app; other file types are saved to your computer via \"Download\".",
             "Hûn dikarin pelên Excel, Word, PowerPoint an PDF li qeydekê zêde bikin (herî zêde 5 pel, ~6MB ji bo her pelî). Pelên PDF û CSV/Excel dikarin di hundirê sepanê de werin pêşdîtin; cureyên din bi \"Daxîne\" li ser kompîturê tên tomarkirin.",
           )}
         </p>
