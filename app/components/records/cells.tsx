@@ -36,6 +36,8 @@ export type RecordCellContext = {
   setDeleteTarget: (x: RecordItem) => void;
   // "Borca çevir" / "Borçtan çıkar" penceresi (sistem dışı kasaya / projeye borç; bkz. DebtMarkModal).
   onDebtMark?: (x: RecordItem) => void;
+  // "Benzerini kaydet": kaydın bilgileri dolu bir Yeni Kayıt penceresi açar (bkz. RecordModal copyFrom).
+  onCopy?: (x: RecordItem) => void;
   startRowDrag: (e: ReactMouseEvent, id: number) => void;
 };
 
@@ -136,6 +138,7 @@ export function renderCell(
     approveTransfer,
     setDeleteTarget,
     onDebtMark,
+    onCopy,
     startRowDrag,
   } = cellCtx;
   switch (id) {
@@ -297,6 +300,18 @@ export function renderCell(
               <button className="icon edit" title={tx(language, "Düzenle", "Edit", "Biguherîne")} onClick={() => onEdit(x)}>
                 ✎
               </button>
+              {/* Kasa aktarımı ve döviz bozdurma kayıtları çift yaşar; benzeri kendi pencerelerinden yapılır. */}
+              {onCopy && !ctx.isTransfer && !x.fxRole && (
+                <button
+                  type="button"
+                  className="icon copyLike"
+                  title={tx(language, "Benzerini kaydet", "Save a similar record", "Yeke wek vê tomar bike")}
+                  aria-label={tx(language, "Benzerini kaydet", "Save a similar record", "Yeke wek vê tomar bike")}
+                  onClick={() => onCopy(x)}
+                >
+                  ⧉
+                </button>
+              )}
               {onDebtMark && x.cashAccountId != null && !ctx.isTransfer && !x.fxRole && (
                 <button
                   type="button"

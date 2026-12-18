@@ -7,7 +7,7 @@ import { noWorkspaceLabel, workspaceKeyOf, workspaceOptions } from "../KasaManag
 import { tx, localizeData, noteRelationLabel } from "../../lib/i18n";
 import { fxRateLabel } from "../../lib/fx";
 import { loadRecordAttachment, openAttachment } from "../../lib/attachments";
-import { money, normalizeRecord } from "../../lib/finance";
+import { date, money, normalizeRecord } from "../../lib/finance";
 import type { CashAccountSummary, FinanceNote, KasaSection, Kind, Language, NoteRelation, NoteStatus, RecordAttachment, RecordItem } from "../../lib/types";
 import { notify } from "../../lib/notify";
 import { DetailTableEditor } from "./detailTable";
@@ -19,6 +19,7 @@ export function RecordModal({
   language,
   kind: kindProp,
   initial,
+  copyFrom,
   prefillCashAccount,
   records,
   onCreateNote,
@@ -37,6 +38,9 @@ export function RecordModal({
   language: Language;
   kind: Kind;
   initial?: RecordItem;
+  // "Benzerini kaydet": bu kaydın bilgileriyle dolu yeni kayıt açılır. Tarih bugündür; belgeler, borç/döviz bilgisi ve
+  // eskiden yapıştırılmış detay tablosu kopyalanmaz (yeni kayıt sıradan bir gelir/giderdir).
+  copyFrom?: RecordItem;
   prefillCashAccount?: string;
   sections?: KasaSection[];
   records: RecordItem[];
@@ -68,8 +72,28 @@ export function RecordModal({
         .filter(Boolean),
     ),
   ];
+  const copied = copyFrom ? normalizeRecord(copyFrom) : null;
   const base = initial
     ? normalizeRecord(initial)
+    : copied
+    ? {
+        kind,
+        date: new Date().toISOString().slice(0, 10),
+        source: copied.source,
+        detail: copied.detail,
+        note: copied.note,
+        person: copied.person,
+        alias: copied.alias ?? "",
+        amount: copied.amount,
+        currency: copied.currency,
+        project: copied.project,
+        tags: [...copied.tags],
+        link: copied.link ?? "",
+        cashAccount: copied.cashAccount,
+        attachments: [],
+        detailTable: [],
+        detailTableLayout: { cols: [], rows: [], colAlign: [], cellAlign: {} },
+      }
     : {
         kind,
         date: new Date().toISOString().slice(0, 10),
@@ -398,11 +422,20 @@ export function RecordModal({
             <h2>
               {initial
                 ? tx(language, "Kaydı Düzenle", "Edit Record", "Qeydê Biguherîne")
+                : copyFrom
+                ? `${tx(language, "Benzerini kaydet", "Save a similar record", "Yeke wek vê tomar bike")} · ${toneLabel}`
                 : `${toneLabel} ${tx(language, "ekle", "add", "zêde bike")}`}
             </h2>
             <p>
               {initial
                 ? tx(language, "Eski hali otomatik olarak Arşiv bölümünde saklanacaktır.", "The previous version will be stored automatically in Archive.", "Rewşa berê dê bixweber di Arşîvê de were parastin.")
+                : copyFrom
+                ? tx(
+                    language,
+                    `Bilgiler ${date(copyFrom.date, language)} tarihli “${copyFrom.source}” kaydından kopyalandı. Tarih bugün; belgeler kopyalanmaz. Kaydettiğinizde yeni bir kayıt oluşur, eski kayıt değişmez.`,
+                    `Details copied from “${copyFrom.source}” dated ${date(copyFrom.date, language)}. The date is today; documents are not copied. Saving creates a new record; the original is unchanged.`,
+                    `Agahî ji tomara “${copyFrom.source}” (${date(copyFrom.date, language)}) hatin kopîkirin. Dîrok îro ye; belge nayên kopîkirin.`,
+                  )
                 : tx(language, "Daha önce kullanılan bilgiler alanlarda öneri olarak görünür.", "Previously used information appears as suggestions.", "Agahiyên berê hatine bikaranîn wek pêşniyar xuya dibin.")}
             </p>
           </div>

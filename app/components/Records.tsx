@@ -48,6 +48,7 @@ export function Records({
   allRecords,
   onAdd,
   onEdit,
+  onCopy,
   onDelete,
   onImport,
   checkPassword,
@@ -77,6 +78,8 @@ export function Records({
   allRecords: RecordItem[];
   onAdd: (kind: Kind, cashAccount?: string) => void;
   onEdit: (x: RecordItem) => void;
+  // "Benzerini kaydet" simgesi: kaydın bilgileriyle dolu Yeni Kayıt penceresi.
+  onCopy?: (x: RecordItem) => void;
   onDelete: (x: RecordItem, reason: string) => void;
   onImport: (rows: Omit<RecordItem, "id">[]) => void;
   checkPassword: (password: string) => Promise<boolean>;
@@ -338,6 +341,7 @@ export function Records({
       approveTransfer,
       setDeleteTarget,
       onDebtMark: setDebtMarkTarget,
+      onCopy,
       startRowDrag,
       columnOrder,
       columnWidths,
