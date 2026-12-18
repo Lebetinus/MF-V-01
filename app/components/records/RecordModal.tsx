@@ -7,7 +7,7 @@ import { noWorkspaceLabel, workspaceKeyOf, workspaceOptions } from "../KasaManag
 import { tx, localizeData, noteRelationLabel } from "../../lib/i18n";
 import { fxRateLabel } from "../../lib/fx";
 import { loadRecordAttachment, openAttachment } from "../../lib/attachments";
-import { date, money, normalizeRecord } from "../../lib/finance";
+import { date, money, normalizeRecord, todayKey } from "../../lib/finance";
 import type { CashAccountSummary, FinanceNote, KasaSection, Kind, Language, NoteRelation, NoteStatus, RecordAttachment, RecordItem } from "../../lib/types";
 import { notify } from "../../lib/notify";
 import { DETAIL_MAX_CELL, DETAIL_MAX_COLS, DETAIL_MAX_ROWS, DetailTableEditor, parseClipboardTable, trimDetailTable } from "./detailTable";
@@ -78,7 +78,7 @@ export function RecordModal({
     : copied
     ? {
         kind,
-        date: new Date().toISOString().slice(0, 10),
+        date: todayKey(),
         source: copied.source,
         detail: copied.detail,
         note: copied.note,
@@ -96,7 +96,7 @@ export function RecordModal({
       }
     : {
         kind,
-        date: new Date().toISOString().slice(0, 10),
+        date: todayKey(),
         source: "",
         detail: "",
         note: "",

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { downloadWorkbook, newWorkbook } from "../../lib/excel";
 import { tx, localizeData } from "../../lib/i18n";
-import { combineByCurrency, date, excelMoneyFormat, moneyBreakdown, total } from "../../lib/finance";
+import { combineByCurrency, date, excelMoneyFormat, moneyBreakdown, total, todayKey } from "../../lib/finance";
 import { isStatExcluded } from "../../lib/debts";
 import type { Language, RecordItem } from "../../lib/types";
 import { Money, MoneyList } from "../Money";
@@ -94,7 +94,7 @@ export function KasaResultModal({
 }) {
   const [selectedKasas, setSelectedKasas] = useState<string[]>([initialKasaName]);
   const [pendingAdd, setPendingAdd] = useState("");
-  const reportDate = date(new Date().toISOString().slice(0, 10), language);
+  const reportDate = date(todayKey(), language);
   const availableToAdd = kasaOptions.filter((n) => !selectedKasas.includes(n));
   const kasaBlocks = selectedKasas.map((name) => computeKasaReportData(name, allRecords));
   const isMulti = kasaBlocks.length > 1;
@@ -257,7 +257,7 @@ export function KasaResultModal({
     }
 
     const safeName = kasaBlocks.map((d) => localizeData(d.name, language)).join("-").replace(/[\\/:*?"<>|]/g, "-");
-    await downloadWorkbook(workbook, `${safeName}-Sonuc-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    await downloadWorkbook(workbook, `${safeName}-Sonuc-${todayKey()}.xlsx`);
   }
 
   return (

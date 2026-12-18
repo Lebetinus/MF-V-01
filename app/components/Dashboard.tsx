@@ -5,7 +5,7 @@ import { MoneyStack } from "./MoneyStack";
 import { useEffect, useState } from "react";
 import { PersonChip } from "./shared";
 import { localizeData, tx } from "../lib/i18n";
-import { combineByCurrency, date, money, moneyBreakdown, total } from "../lib/finance";
+import { combineByCurrency, date, money, moneyBreakdown, total, todayKey } from "../lib/finance";
 import { isStatExcluded } from "../lib/debts";
 import { makeIsTransferLeg } from "../lib/transfers";
 import type { CashTransfer, Language, Page, RecordItem } from "../lib/types";
@@ -98,7 +98,7 @@ export function Dashboard({
     .slice(0, 5);
   // Dönem (ay) seçimi: dönem geliri / gideri yalnız seçili ayın kayıtlarını toplar.
   const monthOf = (x: RecordItem) => (x.date || "").slice(0, 7);
-  const nowKey = new Date().toISOString().slice(0, 7);
+  const nowKey = todayKey().slice(0, 7);
   const monthKeys = [...new Set([...records.filter((x) => (x.kind === "income" || x.kind === "expense") && !isStatExcluded(x) && !isTransferLeg(x)).map(monthOf).filter(Boolean), nowKey])].sort().reverse();
   const hasData = (k: string) => records.some((x) => (x.kind === "income" || x.kind === "expense") && !isStatExcluded(x) && !isTransferLeg(x) && monthOf(x) === k);
   const defaultMonth = hasData(nowKey) ? nowKey : monthKeys.find(hasData) ?? nowKey;

@@ -2,7 +2,7 @@
 
 import { downloadWorkbook, newWorkbook } from "../../lib/excel";
 import { tx } from "../../lib/i18n";
-import { date, excelMoneyFormat, parseImportDate } from "../../lib/finance";
+import { date, excelMoneyFormat, parseImportDate, todayKey } from "../../lib/finance";
 import type { Kind, Language, RecordItem } from "../../lib/types";
 import { notify } from "../../lib/notify";
 
@@ -47,7 +47,7 @@ export async function exportRecordsExcel(
     ]).getCell(6).numFmt = excelMoneyFormat(x.currency);
   }
   const safeName = (source === "Tümü" ? title : source).replace(/[\\/:*?"<>|]/g, "-");
-  await downloadWorkbook(workbook, `${safeName}${suffix}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  await downloadWorkbook(workbook, `${safeName}${suffix}-${todayKey()}.xlsx`);
 }
 
 // Bu tablonun biçimindeki .xlsx dosyasını Gelir/Gider sayfasına kayıt olarak içe aktarır (Kasa Kontrol Merkezi'nde

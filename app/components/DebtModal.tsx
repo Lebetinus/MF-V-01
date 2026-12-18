@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { debtPairs, knownParties, type DebtPair } from "../lib/debts";
 import { localizeData, tx } from "../lib/i18n";
-import { money } from "../lib/finance";
+import { money, todayKey } from "../lib/finance";
 import type { CashAccountSummary, Language, RecordItem } from "../lib/types";
 import { notify } from "../lib/notify";
 import { AmountInput, Money } from "./Money";
@@ -11,7 +11,7 @@ import { AmountInput, Money } from "./Money";
 export type DebtModalMode = "lend" | "repay";
 
 const CURRENCIES = ["USD", "IQD", "SYP", "TRY", "EUR"];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayKey();
 
 // "Borç ver" / "Geri ödeme" penceresi (Borç Detay sayfası ve kasa sayfası). Borç alan iki türlü olabilir:
 //  - Sistemdeki bir kasa: sunucu iki kaydı birlikte yazar (veren kasada gider + alan kasada gelir; bkz.
