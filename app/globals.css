@@ -4823,10 +4823,12 @@ td.lpMoney .moneyStack, .kbIo .moneyStack { align-items: flex-end; }
 .adTable td.pos, .adTable td.neg { font-weight: 600; }
 .adTable td.pos { color: var(--green); } .adTable td.neg { color: var(--red); }
 /* Kasa-Gelir-Gider Detayları tabloları: genel .lpTable'ın sabit sütun oranları (%17, 74px, %25) burada uygulanmaz;
-   her sütun içeriğine göre genişler. Hiyerarşi'de artan yer ad sütununda kalır. */
+   her sütun içeriğine göre genişler. Hiyerarşi tablosu sola yaslıdır: ad sütunu adlar kadar geniştir, artan yer
+   en sağdaki "Son hareket" sütununa kalır (tarih sola hizalı, böylece sütunlar arasında boşluk açılmaz). */
 .lpTable.adTable th:nth-child(n), .lpTable.adTable td:nth-child(n) { width: auto; }
 .adTable td, .adTable thead th { white-space: nowrap; }
-.lpTable.adTable.adTree > * > tr > :first-child { width: 100%; }
+.lpTable.adTable.adTree > * > tr > :first-child { padding-right: 36px; }
+.lpTable.adTable.adTree > * > tr > :last-child { width: 100%; text-align: left; }
 .adTotal { background: var(--soft) !important; }
 .adDot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
 .adBar { display: block; height: 8px; border-radius: 6px; background: #e9eef6; overflow: hidden; min-width: 90px; }
