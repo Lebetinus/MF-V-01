@@ -230,6 +230,50 @@ test("records: create, partial update, archive, delete", async () => {
   createdRecordIds.splice(createdRecordIds.indexOf(record.id), 1);
 });
 
+test("records: a person can be renamed in all records at once", async () => {
+  const add = async (person) => {
+    const res = await call("POST", "/api/records", {
+      cookie: adminCookie,
+      body: { kind: "expense", date: "2026-02-01", source: `${RUN_TAG}_rename`, amount: 10, currency: "USD", cashAccount: `${RUN_TAG}_kasa`, person },
+    });
+    assert.equal(res.status, 201);
+    createdRecordIds.push(res.json.record.id);
+    return res.json.record.id;
+  };
+  const from = `${RUN_TAG}_spn`;
+  const to = `${RUN_TAG}_UB`;
+  const ids = [await add(from), await add(`  ${from.toLocaleUpperCase("tr-TR")} `), await add(to)];
+
+  const preview = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { from, to, dryRun: true } });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.json.count, 2, "letter case and spaces are ignored; records already named `to` are not counted");
+  assert.deepEqual(preview.json.kasas, [`${RUN_TAG}_kasa`]);
+
+  // A user without the expense permission changes nothing.
+  const scoped = await call("POST", "/api/records/rename-person", { cookie: testUserCookie, body: { from, to, dryRun: false } });
+  assert.equal(scoped.status, 200);
+  assert.equal(scoped.json.count, 0);
+  assert.equal(scoped.json.skipped, 2);
+
+  const same = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { from, to: ` ${from} `, dryRun: false } });
+  assert.equal(same.status, 400);
+
+  const done = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { from, to, dryRun: false } });
+  assert.equal(done.status, 200);
+  assert.equal(done.json.count, 2);
+  const list = await call("GET", "/api/records?kind=expense", { cookie: adminCookie });
+  const persons = list.json.records.filter((r) => ids.includes(r.id)).map((r) => r.person);
+  assert.deepEqual(persons, [to, to, to]);
+
+  // Each changed record's old version is in the archive.
+  const archive = await call("GET", "/api/archive", { cookie: adminCookie });
+  const archived = archive.json.archive.filter((a) => a.action === "Düzenlendi" && ids.includes(a.old.id)).map((a) => a.old.person.trim().toLocaleLowerCase("tr-TR"));
+  assert.deepEqual(archived.sort(), [from.toLocaleLowerCase("tr-TR"), from.toLocaleLowerCase("tr-TR")]);
+
+  const again = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { from, to, dryRun: false } });
+  assert.equal(again.json.count, 0, "nothing left to rename");
+});
+
 test("records: invalid kind and negative amount are rejected", async () => {
   const badKind = await call("POST", "/api/records", {
     cookie: adminCookie,

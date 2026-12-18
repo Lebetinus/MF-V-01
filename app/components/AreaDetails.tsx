@@ -1,7 +1,8 @@
 "use client";
 
 import { TableTools } from "./TableTools";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { DistributionTable } from "./DistributionTable";
 import { MoneyStack } from "./MoneyStack";
 import { localizeData, tx } from "../lib/i18n";
 import { combineByCurrency, date, toUsd } from "../lib/finance";
@@ -42,6 +43,10 @@ export function AreaDetails({
   exchangeRates,
   isSuperAdmin,
   goTo,
+  canEditKind,
+  onEdit,
+  canRename,
+  onRecordsChanged,
 }: {
   records: RecordItem[];
   cashAccounts: CashAccountSummary[];
@@ -51,20 +56,28 @@ export function AreaDetails({
   exchangeRates: Record<string, number>;
   isSuperAdmin: boolean;
   goTo: (page: Page) => void;
+  canEditKind: (kind: RecordItem["kind"]) => boolean;
+  onEdit: (item: RecordItem) => void;
+  canRename: boolean;
+  onRecordsChanged: () => void;
 }) {
   // Ay ve yıl seçimi (seçim panelinde): "all" = tümü.
   const [year, setYear] = useState<string>("all");
   const [month, setMonth] = useState<string>("all");
-  const [tab, setTab] = useState<"compare" | "tree">("compare");
+  const [tab, setTab] = useState<"compare" | "tree" | "distribution">("compare");
   const [picked, setPicked] = useState<Set<string> | null>(null); // null = hepsi
 
   const years = useMemo(() => [...new Set(records.map((x) => x.date.slice(0, 4)).filter(Boolean))].sort().reverse(), [records]);
+
+  const inPeriod = useCallback(
+    (x: RecordItem) => (year === "all" || x.date.startsWith(year)) && (month === "all" || x.date.slice(5, 7) === month),
+    [year, month],
+  );
 
   const nodes: Node[] = useMemo(() => {
     const cashSections = sections.filter((x) => x.scope === "cash");
     const accountOf = new Map(cashAccounts.map((a) => [a.name, a]));
     const names = [...new Set([...cashAccounts.map((a) => a.name), ...records.map((x) => x.cashAccount)].filter(Boolean))];
-    const inPeriod = (x: RecordItem) => (year === "all" || x.date.startsWith(year)) && (month === "all" || x.date.slice(5, 7) === month);
     // Çalışma alanları ve bölümleri; alanı olmayan kasalar için yalnız gerektiğinde görünen "Çalışma alanı yok" kutusu.
     const defs = [
       ...cashSections.map((s) => ({ key: `sec-${s.id}`, name: s.name, color: s.color, parentKey: s.parentKey ?? null, sortOrder: s.sortOrder ?? 0 })),
@@ -108,7 +121,7 @@ export function AreaDetails({
           .map((s) => ({ key: s.key, name: s.name, color: s.color, kasas: bucket.get(s.key)! })),
       }))
       .filter((n) => n.kasas.length > 0 || n.subs.some((s) => s.kasas.length > 0));
-  }, [records, cashAccounts, sections, workspaceOrder, year, month, language]);
+  }, [records, cashAccounts, sections, workspaceOrder, inPeriod, language]);
 
   const allNames = useMemo(() => nodes.flatMap((n) => [...n.kasas, ...n.subs.flatMap((s) => s.kasas)].map((k) => k.name)), [nodes]);
   const isOn = (name: string) => (picked ? picked.has(name) : true);
@@ -222,10 +235,23 @@ export function AreaDetails({
           <div className="anTabs" role="tablist">
             <button type="button" className={tab === "compare" ? "on" : ""} onClick={() => setTab("compare")}>{tx(language, "Karşılaştırma", "Comparison", "Berawirdkirin")}</button>
             <button type="button" className={tab === "tree" ? "on" : ""} onClick={() => setTab("tree")}>{tx(language, "Hiyerarşi", "Hierarchy", "Hiyerarşî")}</button>
+            <button type="button" className={tab === "distribution" ? "on" : ""} onClick={() => setTab("distribution")}>{tx(language, "Dağıtım", "Distribution", "Belavkirin")}</button>
           </div>
 
           {selected.length === 0 ? (
             <p className="lpEmpty panel">{tx(language, "Soldan en az bir kasa seçin.", "Select at least one cash account on the left.", "Herî kêm qaseyek hilbijêre.")}</p>
+          ) : tab === "distribution" ? (
+            <DistributionTable
+              language={language}
+              records={records}
+              groups={cols.map(({ n, rows }) => ({ key: n.key, name: n.name, color: n.color, kasas: rows.map((k) => k.name) }))}
+              inPeriod={inPeriod}
+              periodWord={periodWord}
+              canEditKind={canEditKind}
+              onEdit={onEdit}
+              canRename={canRename}
+              onRenamed={onRecordsChanged}
+            />
           ) : tab === "compare" ? (
             <div className="panel adTableWrap">
               <TableTools id="area-2" language={language} resize={false}><table className="lpTable adTable">
