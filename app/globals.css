@@ -4822,6 +4822,13 @@ td.lpMoney .moneyStack, .kbIo .moneyStack { align-items: flex-end; }
 .adTable tbody th { font-weight: 600; color: var(--muted); white-space: nowrap; background: #fff; }
 .adTable td.pos, .adTable td.neg { font-weight: 600; }
 .adTable td.pos { color: var(--green); } .adTable td.neg { color: var(--red); }
+/* Kasa-Gelir-Gider Detayları tabloları: genel .lpTable'ın sabit sütun oranları (%17, 74px, %25) burada uygulanmaz;
+   her sütun içeriğine göre genişler. Hiyerarşi tablosu sola yaslıdır: ad sütunu adlar kadar geniştir, artan yer
+   en sağdaki "Son hareket" sütununa kalır (tarih sola hizalı, böylece sütunlar arasında boşluk açılmaz). */
+.lpTable.adTable th:nth-child(n), .lpTable.adTable td:nth-child(n) { width: auto; }
+.adTable td, .adTable thead th { white-space: nowrap; }
+.lpTable.adTable.adTree > * > tr > :first-child { padding-right: 36px; }
+.lpTable.adTable.adTree > * > tr > :last-child { width: 100%; text-align: left; }
 .adTotal { background: var(--soft) !important; }
 .adDot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
 .adBar { display: block; height: 8px; border-radius: 6px; background: #e9eef6; overflow: hidden; min-width: 90px; }
@@ -5364,7 +5371,7 @@ td.amount > data:not(:only-child) > .mny { display: inline-flex; width: auto; }
 .distTable thead th.pos { color: #7ee2ae; }
 .distTable thead th.distPersonHead { background: #12243c !important; }
 .distChip { display: inline-block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; padding: 3px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; vertical-align: middle; }
-.distTable td.num { min-width: 120px; text-align: right; font-variant-numeric: tabular-nums; color: #2b3441; }
+.distTable td.num { text-align: right; font-variant-numeric: tabular-nums; color: #2b3441; }
 .distTable td.pos { color: #0f8a55; font-weight: 700; }
 .distDash { color: #a7afbb; }
 /* Toplam gider: kalın koyu çizgilerle ayrılmış, kalın yazılı sütun. */
@@ -5424,5 +5431,8 @@ td.amount > data:not(:only-child) > .mny { display: inline-flex; width: auto; }
 .distPerson { display: block; max-width: 220px; overflow-wrap: anywhere; }
 .distReason { display: block; margin-top: 2px; font-size: 11px; color: var(--red); }
 .distEdit { width: 1%; white-space: nowrap; text-align: right; }
+/* Kontrol listesi: sütunlar içeriği kadar geniş; artan yer yalnız Ana Başlık sütununa kalır (Tutar'da simge ile tutar ayrılmaz). */
+.distList th, .distList td { width: 1%; white-space: nowrap; }
+.distList th:nth-child(3), .distList td.distSource { width: auto; white-space: normal; }
 .distModal { width: min(900px, 100%); }
 .distModal .modalHead p { margin: 4px 0 12px; font-size: 12.5px; color: var(--muted); }

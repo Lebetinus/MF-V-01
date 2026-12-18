@@ -4,22 +4,18 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 
 // Kasalar/Gelir/Gider tablosunun sütunları — kullanıcı bunları sürükleyerek
 // sırasını değiştirebilir ve kenarından tutup genişliğini ayarlayabilir
-// (bkz. columnOrder/columnWidths in Records()). Tek bir liste hem sütun
+// (bkz. columnOrder/manualWidths ve autoWidth.ts). Tek bir liste hem sütun
 // kimliklerini hem de varsayılan genişliklerini taşır; sırası
 // DEFAULT_COLUMN_ORDER'ın başlangıç durumudur.
 export type ColumnId = "date" | "title" | "workspace" | "documents" | "detail" | "messages" | "person" | "alias" | "amount" | "location" | "tags" | "debt" | "action";
 // Ana görünüm: Tarih, Ana Başlık, Detay, Çalışma Alanı, Kişi, Rumuz, Belgeler, Miktar, Etiket, İşlem. Mesajlar ve Kasa Yeri ana
 // tabloda yok; not da tabloda gösterilmez (kayıt panelinde okunur).
 const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "detail", "workspace", "person", "alias", "documents", "amount", "tags", "debt", "action"];
-// Detay/Not ve Mesajlar öntanımlı olarak en dar iki sütun — uzun metin
-// satıra sığmayınca satırı büyütmek yerine tek satırda "..." ile kesilir
-// (bkz. renderCell'deki .cellDetailText ve .messagesCellText), böylece
-// tablo hem dikeyde hem yatayda daha az yer kaplar. amount/action bilerek
-// küçültülmedi — tutarların ve satır aksiyon ikonlarının kesilmemesi
-// gerekiyor. Kullanıcı isterse sütun kenarından tutup yine genişletebilir.
-// Miktar: "$ 1,185,925.00" ve kopyalama simgesi tek satıra sığmalı.
-const MIN_AMOUNT_WIDTH = 150;
-const DEFAULT_COLUMN_WIDTHS: Record<ColumnId, number> = {
+// Sütun genişlikleri öntanımlı olarak hücre içeriğinden hesaplanır (bkz. autoWidth.ts): kısa içerikli sütun daralır,
+// uzun içerikli sütun makul bir üst sınırda kalır. Kullanıcı bir sütunu kenarından tutup boyutlandırırsa o sütun
+// elle verilen genişlikte kalır; kenara çift tıklamak sütunu yeniden otomatik genişliğe döndürür.
+// İlk çizimde (sunucu çıktısıyla aynı olsun diye) bu varsayılanlar kullanılır.
+export const DEFAULT_COLUMN_WIDTHS: Record<ColumnId, number> = {
   date: 100,
   title: 170,
   workspace: 130,
@@ -28,17 +24,17 @@ const DEFAULT_COLUMN_WIDTHS: Record<ColumnId, number> = {
   messages: 110,
   person: 80,
   alias: 80,
-  amount: MIN_AMOUNT_WIDTH,
+  amount: 130,
   location: 120,
   tags: 100,
   debt: 56,
   action: 104,
 };
-const MIN_COLUMN_WIDTH = 64;
-// v2: Detay/Not ve Mesajlar öntanımlı genişlikleri daraltıldı — anahtar
-// sürümü artırılmasa, daha önce kaydedilmiş (geniş) genişlikler yeni
-// varsayılanları maskeler ve kullanıcı hiçbir fark görmez.
-const COLUMNS_STORAGE_KEY = "mf-records-columns-v5";
+const MIN_COLUMN_WIDTH = 48;
+// v6: genişlikler artık yalnızca elle ayarlanan sütunlar için saklanır. Eski anahtardaki (v5) sıra korunur;
+// oradaki genişlikler ise tüm sütunların sabit genişliği olduğu için alınmaz — sütunlar otomatik genişliğe geçer.
+const COLUMNS_STORAGE_KEY = "mf-records-columns-v6";
+const LEGACY_COLUMNS_STORAGE_KEY = "mf-records-columns-v5";
 
 // Records tablosunun sütun düzeni: sıra, genişlik, başlığı sürükleyerek taşıma ve kenarından boyutlandırma.
 export function useColumnLayout() {
@@ -46,14 +42,16 @@ export function useColumnLayout() {
   // sütun kimlikleri geçerli olduğu için tek, paylaşılan bir tercih olarak
   // saklanır (kind'a göre ayrı değil).
   const [columnOrder, setColumnOrder] = useState<ColumnId[]>(DEFAULT_COLUMN_ORDER);
-  const [columnWidths, setColumnWidths] = useState<Record<ColumnId, number>>(DEFAULT_COLUMN_WIDTHS);
+  // Yalnızca kullanıcının elle boyutlandırdığı sütunlar; diğerleri içeriğe göre otomatik.
+  const [manualWidths, setManualWidths] = useState<Partial<Record<ColumnId, number>>>({});
   const [columnsLoaded, setColumnsLoaded] = useState(false);
   const [draggedColumn, setDraggedColumn] = useState<ColumnId | null>(null);
   const resizingRef = useRef<{ id: ColumnId; startX: number; startWidth: number } | null>(null);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(COLUMNS_STORAGE_KEY);
+      const current = localStorage.getItem(COLUMNS_STORAGE_KEY);
+      const saved = current ?? localStorage.getItem(LEGACY_COLUMNS_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as { order?: string[]; widths?: Partial<Record<string, number>> };
         if (Array.isArray(parsed.order)) {
@@ -87,13 +85,11 @@ export function useColumnLayout() {
             setColumnOrder(without);
           } else setColumnOrder(merged);
         }
-        if (parsed.widths) {
+        if (current && parsed.widths) {
           const widths = Object.fromEntries(
             Object.entries(parsed.widths).filter(([id, v]) => id in DEFAULT_COLUMN_WIDTHS && typeof v === "number"),
           ) as Partial<Record<ColumnId, number>>;
-          // Miktar hücresinde simge, tutar ve kopyalama simgesi yan yana durur: eski dar genişlikler büyütülür.
-          if (widths.amount) widths.amount = Math.max(widths.amount, MIN_AMOUNT_WIDTH);
-          setColumnWidths((w) => ({ ...w, ...widths }));
+          setManualWidths(widths);
         }
       }
     } catch {
@@ -105,11 +101,11 @@ export function useColumnLayout() {
   useEffect(() => {
     if (!columnsLoaded) return;
     try {
-      localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify({ order: columnOrder, widths: columnWidths }));
+      localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify({ order: columnOrder, widths: manualWidths }));
     } catch {
       // Quota or private-mode failure — the layout just won't survive reload.
     }
-  }, [columnOrder, columnWidths, columnsLoaded]);
+  }, [columnOrder, manualWidths, columnsLoaded]);
 
   function reorderColumn(draggedId: ColumnId, targetId: ColumnId) {
     setColumnOrder((order) => {
@@ -126,21 +122,32 @@ export function useColumnLayout() {
   function onResizeMove(e: MouseEvent) {
     const r = resizingRef.current;
     if (!r) return;
-    const next = Math.max(r.id === "amount" ? MIN_AMOUNT_WIDTH : MIN_COLUMN_WIDTH, r.startWidth + (e.clientX - r.startX));
-    setColumnWidths((w) => ({ ...w, [r.id]: next }));
+    const next = Math.max(MIN_COLUMN_WIDTH, Math.round(r.startWidth + (e.clientX - r.startX)));
+    setManualWidths((w) => ({ ...w, [r.id]: next }));
   }
   function onResizeEnd() {
     resizingRef.current = null;
     window.removeEventListener("mousemove", onResizeMove);
     window.removeEventListener("mouseup", onResizeEnd);
   }
-  function startResize(e: ReactMouseEvent, id: ColumnId) {
+  // startWidth: sütunun o anki (otomatik ya da elle verilmiş) genişliği.
+  function startResize(e: ReactMouseEvent, id: ColumnId, startWidth: number) {
     e.preventDefault();
     e.stopPropagation();
-    resizingRef.current = { id, startX: e.clientX, startWidth: columnWidths[id] };
+    resizingRef.current = { id, startX: e.clientX, startWidth };
     window.addEventListener("mousemove", onResizeMove);
     window.addEventListener("mouseup", onResizeEnd);
   }
 
-  return { columnOrder, columnWidths, draggedColumn, setDraggedColumn, reorderColumn, startResize };
+  // Kenara çift tıklama: elle verilen genişlik silinir, sütun içeriğe göre otomatik genişliğe döner.
+  function resetWidth(id: ColumnId) {
+    setManualWidths((w) => {
+      if (!(id in w)) return w;
+      const next = { ...w };
+      delete next[id];
+      return next;
+    });
+  }
+
+  return { columnOrder, manualWidths, columnsLoaded, draggedColumn, setDraggedColumn, reorderColumn, startResize, resetWidth };
 }
