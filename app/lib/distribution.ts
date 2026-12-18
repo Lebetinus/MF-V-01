@@ -33,8 +33,18 @@ export const minusBy = (a: ByCurrency, b: ByCurrency): ByCurrency =>
 
 export const personKeyOf = (person: string) => (normalizeParty(person) ? partyKey(person) : NO_PERSON);
 
+// Tablo iki türlü kurulabilir: sütunlar kayıtların Kişi alanından ("person") ya da Birim Adı alanından ("project") oluşur.
+// Her iki alanda da aynı ad büyük/küçük harf ve boşluk farkıyla yazılmışsa tek sütunda toplanır.
+export type DistributionField = "person" | "project";
+export const fieldValue = (x: RecordItem, field: DistributionField): string => (field === "project" ? x.project : x.person) ?? "";
+
 // kasas: tabloda görünecek kasalar, görünecekleri sırayla. Hiç hareketi olmayan kasalar tabloya girmez.
-export function computeDistribution(records: RecordItem[], kasas: string[], inPeriod: (x: RecordItem) => boolean = () => true): Distribution {
+export function computeDistribution(
+  records: RecordItem[],
+  kasas: string[],
+  inPeriod: (x: RecordItem) => boolean = () => true,
+  field: DistributionField = "person",
+): Distribution {
   const wanted = new Set(kasas);
   const rows = new Map<string, DistributionRow>();
   // Kişinin adı en çok hangi yazılışla geçiyorsa sütun başlığında o görünür.
@@ -54,12 +64,13 @@ export function computeDistribution(records: RecordItem[], kasas: string[], inPe
       continue;
     }
     add(row.expense, currency, x.amount);
-    const key = personKeyOf(x.person);
+    const value = fieldValue(x, field);
+    const key = personKeyOf(value);
     add((row.byPerson[key] ??= {}), currency, x.amount);
     counts.set(key, (counts.get(key) ?? 0) + 1);
     if (key !== NO_PERSON) {
       const names = spellings.get(key) ?? new Map<string, number>();
-      const name = normalizeParty(x.person);
+      const name = normalizeParty(value);
       names.set(name, (names.get(name) ?? 0) + 1);
       spellings.set(key, names);
     }
@@ -85,6 +96,11 @@ export function personIssue(person: string): PersonIssue | null {
   if (p.length > 24 || p.split(" ").length > 3) return "long";
   if (/[+&/,;]|\s(ve|and|û)\s/i.test(p)) return "combined";
   return null;
+}
+// Birim adları uzun ya da birleşik olabilir (ör. "Proje Garis / Saha"): yalnız boş olanlar sorunludur.
+export function fieldIssue(value: string, field: DistributionField): PersonIssue | null {
+  if (field === "person") return personIssue(value);
+  return normalizeParty(value) ? null : "empty";
 }
 
 // Noktalama ve boşluk farkıyla ayrı sütunlara düşen kişiler ("SDR" / "SD-R", "Ş.DILGEŞ" / "Ş DILGEŞ"): her kişi anahtarı

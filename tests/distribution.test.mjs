@@ -9,7 +9,7 @@ register(
       "export async function resolve(s, c, next) { try { return await next(s, c); } catch (e) { if (s.startsWith('.') && !/\\.[cm]?[jt]s$/.test(s)) return next(s + '.ts', c); throw e; } }",
     ),
 );
-const { computeDistribution, personIssue, similarPersons } = await import("../app/lib/distribution.ts");
+const { computeDistribution, fieldIssue, personIssue, similarPersons } = await import("../app/lib/distribution.ts");
 
 let id = 0;
 const rec = (kind, cashAccount, amount, currency = "USD", person = "", extra = {}) => ({
@@ -86,4 +86,29 @@ test("distribution: spellings that differ only in punctuation are flagged as sim
   assert.deepEqual(similar.get("SD-R"), ["SDR"]);
   assert.deepEqual(similar.get("Ş.DILGEŞ"), ["Ş DILGEŞ"]);
   assert.equal(similar.has("KM"), false);
+});
+
+test("distribution: columns can come from the Unit Name (project) field instead of Person", () => {
+  const records = [
+    rec("income", "GENEL-KASA", 1000),
+    rec("expense", "GENEL-KASA", 300, "USD", "ALAN", { project: "Proje Garis" }),
+    rec("expense", "GENEL-KASA", 200, "USD", "KM", { project: " proje  garis " }),
+    rec("expense", "GENEL-KASA", 100, "EUR", "KM", { project: "Saha" }),
+    rec("expense", "GENEL-KASA", 50, "USD", "ALAN"),
+  ];
+  const byUnit = computeDistribution(records, ["GENEL-KASA"], () => true, "project");
+  assert.deepEqual(byUnit.persons.map((p) => p.name), ["Proje Garis", "Saha", ""], "same unit in any letter case is one column; no unit is last");
+  const [row] = byUnit.rows;
+  assert.deepEqual(row.byPerson[byUnit.persons[0].key], { USD: 500 });
+  assert.deepEqual(row.byPerson[""], { USD: 50 });
+  assert.deepEqual(row.remaining, { USD: 450, EUR: -100 }, "totals do not depend on the choice");
+  const byPerson = computeDistribution(records, ["GENEL-KASA"]);
+  assert.deepEqual(byPerson.persons.map((p) => p.name).sort(), ["ALAN", "KM"]);
+  assert.deepEqual(byPerson.rows[0].remaining, row.remaining);
+});
+
+test("distribution: only an empty Unit Name is flagged; long or combined unit names are fine", () => {
+  assert.equal(fieldIssue("", "project"), "empty");
+  assert.equal(fieldIssue("Proje Garis / Saha Futbol Sahası Yapımı", "project"), null);
+  assert.equal(fieldIssue("HSN+ALAN", "person"), "combined");
 });

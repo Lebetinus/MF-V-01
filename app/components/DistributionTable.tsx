@@ -7,18 +7,76 @@ import { Money } from "./Money";
 import { localizeData, tx } from "../lib/i18n";
 import { date, excelMoneyFormat, orderedMoney } from "../lib/finance";
 import { isStatExcluded } from "../lib/debts";
-import { computeDistribution, mergeBy, NO_PERSON, personIssue, personKeyOf, similarPersons, type ByCurrency, type PersonIssue } from "../lib/distribution";
+import { computeDistribution, fieldIssue, fieldValue, mergeBy, NO_PERSON, personKeyOf, similarPersons, type ByCurrency, type DistributionField, type PersonIssue } from "../lib/distribution";
 import { downloadWorkbook, newWorkbook } from "../lib/excel";
 import { notify } from "../lib/notify";
 import type { Language, RecordItem } from "../lib/types";
 
-// Kasa-Gelir-Gider Detayları → "Dağıtım" sekmesi: kasaların aldığı para, giderlerinin kişilere dağılımı, toplam gider ve
-// kalan (Google Sheets'teki "Kasa Gelirleri / Gider Detay / Sonuç / Kalan Sonuç" tablosunun karşılığı). Hesap:
-// lib/distribution.ts. Bir hücreye tıklayınca o tutarı oluşturan kayıtlar listelenir; altta Kişi alanı muhtemelen
-// hatalı olan gider kayıtları düzeltilmek üzere listelenir.
+// Kasa-Gelir-Gider Detayları → "Dağıtım" sekmesi: kasaların aldığı para, giderlerinin kişilere (ya da birimlere)
+// dağılımı, toplam gider ve kalan (Google Sheets'teki "Kasa Gelirleri / Gider Detay / Sonuç / Kalan Sonuç" tablosunun
+// karşılığı). Üstteki seçenekle sütunlar Kişi alanından ya da Birim Adı alanından oluşur. Hesap: lib/distribution.ts.
+// Bir hücreye tıklayınca o tutarı oluşturan kayıtlar listelenir; altta o alanı muhtemelen hatalı olan gider kayıtları
+// düzeltilmek üzere listelenir.
 
 export type DistributionGroup = { key: string; name: string; color: string; kasas: string[] };
 type Drill = { title: string; kasas: string[]; kind: "income" | "expense"; person?: string };
+const MODE_KEY = "mfv01.distribution.field";
+
+// Seçili alana göre değişen metinler.
+function fieldTexts(language: Language, field: DistributionField) {
+  const unit = field === "project";
+  return {
+    column: unit ? tx(language, "Birim Adı", "Unit Name", "Navê Yekîneyê") : tx(language, "Kişi", "Person", "Kes"),
+    none: unit ? tx(language, "Birimsiz", "No unit", "Bê yekîne") : tx(language, "Kişisiz", "No person", "Bê kes"),
+    intro: unit
+      ? tx(
+          language,
+          "Her kasanın aldığı para, giderlerinin birimlere dağılımı ve kalan. Sütunlar kayıtlardaki Birim Adı alanından oluşur; birden çok para birimi alt alta ayrı toplanır. Bir tutara tıklayınca o tutarı oluşturan kayıtlar açılır.",
+          "Money received by each cash account, how its expenses were distributed to units, and what remains. Columns come from the records' Unit Name field; currencies are totalled separately, one under the other. Click an amount to see the records behind it.",
+          "Pereyê her qaseyê standiye, belavbûna mesrefan li ser yekîneyan û ya mayî. Stûn ji qada Navê Yekîneyê tên; dirav cuda têne berhevkirin. Li meblaxekê bitikîne da ku tomarên wê bibînî.",
+        )
+      : tx(
+          language,
+          "Her kasanın aldığı para, giderlerinin kişilere dağılımı ve kalan. Sütunlar kayıtlardaki Kişi alanından oluşur; birden çok para birimi alt alta ayrı toplanır. Bir tutara tıklayınca o tutarı oluşturan kayıtlar açılır.",
+          "Money received by each cash account, how its expenses were distributed to people, and what remains. Columns come from the records' Person field; currencies are totalled separately, one under the other. Click an amount to see the records behind it.",
+          "Pereyê her qaseyê standiye, belavbûna mesrefan li ser kesan û ya mayî. Stûn ji qada Kes a tomaran tên; dirav cuda têne berhevkirin. Li meblaxekê bitikîne da ku tomarên wê bibînî.",
+        ),
+    checkTitle: unit ? tx(language, "Kontrol edilecek birimler", "Units to check", "Yekîneyên ku divê werin kontrolkirin") : tx(language, "Kontrol edilecek kişiler", "People to check", "Kesên ku divê werin kontrolkirin"),
+    noIssue: unit ? tx(language, "Birim Adı alanında sorun görünmüyor.", "No problems found in the Unit Name field.", "Di qada Navê Yekîneyê de pirsgirêk nayê dîtin.") : tx(language, "Kişi alanında sorun görünmüyor.", "No problems found in the Person field.", "Di qada Kes de pirsgirêk nayê dîtin."),
+    hint: unit
+      ? tx(
+          language,
+          "Bu gider kayıtlarının Birim Adı alanı boş ya da başka bir birimin yazılışına çok yakın (bunlar ayrı sütunlara düşer). Düzelttiğinizde tablo kendiliğinden güncellenir.",
+          "The Unit Name field of these expense records is empty or spelled almost like another unit (these end up in separate columns). The table updates as soon as you fix them.",
+          "Qada Navê Yekîneyê ya van tomaran vala ye an nêzîkî yekîneyeke din e. Dema tu rast bikî tablo bixwe nû dibe.",
+        )
+      : tx(
+          language,
+          "Bu gider kayıtlarının Kişi alanı boş, bir kişi adına benzemiyor ya da başka bir kişinin yazılışına çok yakın (bunlar ayrı sütunlara düşer). Düzelttiğinizde tablo kendiliğinden güncellenir.",
+          "The Person field of these expense records is empty, does not look like a person's name, or is spelled almost like another person (these end up in separate columns). The table updates as soon as you fix them.",
+          "Qada Kes a van tomaran vala ye an ne wek navê kesekî ye. Dema tu rast bikî tablo bixwe nû dibe.",
+        ),
+    empty: unit ? tx(language, "Birim boş", "Unit is empty", "Yekîne vala ye") : tx(language, "Kişi boş", "Person is empty", "Kes vala ye"),
+    rename: unit ? tx(language, "Birim adını değiştir", "Rename unit", "Navê yekîneyê biguherîne") : tx(language, "Kişi adını değiştir", "Rename person", "Navê kesî biguherîne"),
+    renameIntro: unit
+      ? tx(
+          language,
+          "Seçtiğiniz birimin geçtiği tüm gelir ve gider kayıtlarında Birim Adı alanı yeni adla değiştirilir. Her kaydın eski hali Arşiv'de saklanır.",
+          "The Unit Name field is changed to the new name in every income and expense record of the selected unit. The old version of each record is kept in the Archive.",
+          "Di hemû tomarên dahat û mesrefê yên vê yekîneyê de qada Navê Yekîneyê bi navê nû tê guhertin. Rewşa kevn a her tomarê di Arşîvê de dimîne.",
+        )
+      : tx(
+          language,
+          "Seçtiğiniz kişinin geçtiği tüm gelir ve gider kayıtlarında Kişi alanı yeni adla değiştirilir. Her kaydın eski hali Arşiv'de saklanır.",
+          "The Person field is changed to the new name in every income and expense record of the selected person. The old version of each record is kept in the Archive.",
+          "Di hemû tomarên dahat û mesrefê yên vî kesî de qada Kes bi navê nû tê guhertin. Rewşa kevn a her tomarê di Arşîvê de dimîne.",
+        ),
+    choose: unit ? tx(language, "Birim seçin", "Choose a unit", "Yekîneyekê hilbijêre") : tx(language, "Kişi seçin", "Choose a person", "Kesekî hilbijêre"),
+    renameFailed: unit ? tx(language, "Birim adı değiştirilemedi.", "Could not rename the unit.", "Navê yekîneyê nehat guhertin.") : tx(language, "Kişi adı değiştirilemedi.", "Could not rename the person.", "Navê kesî nehat guhertin."),
+    title: unit ? tx(language, "Dağıtım tablosu (birime göre)", "Distribution table (by unit)", "Tabloya belavkirinê (li gor yekîneyê)") : tx(language, "Dağıtım tablosu (kişiye göre)", "Distribution table (by person)", "Tabloya belavkirinê (li gor kesan)"),
+    file: unit ? "dagitim-tablosu-birim" : "dagitim-tablosu-kisi",
+  };
+}
 
 // Her kişi sütununun rengi: başlıkta renkli etiket, sütunda açık ton. Sıra kişi sütunlarının sırasıdır; kişi çoksa renkler
 // baştan tekrar eder. Kişisiz sütunu gridir.
@@ -61,14 +119,26 @@ export function DistributionTable({
 }) {
   const [drill, setDrill] = useState<Drill | null>(null);
   const [rename, setRename] = useState<{ from: string; to: string } | null>(null);
+  // Sütunlar Kişi alanından mı, Birim Adı alanından mı oluşsun; seçim tarayıcıda hatırlanır.
+  // (Sekme yalnız tarayıcıda, kullanıcı tıklayınca açılır; sunucuda çizilmez.)
+  const [field, setField] = useState<DistributionField>(() => {
+    try { return typeof window !== "undefined" && window.localStorage.getItem(MODE_KEY) === "project" ? "project" : "person"; } catch { return "person"; }
+  });
+  const chooseField = (f: DistributionField) => {
+    setField(f);
+    setDrill(null);
+    setRename(null);
+    try { window.localStorage.setItem(MODE_KEY, f); } catch { /* tarayıcı depolamayı kapatmış olabilir */ }
+  };
+  const T = fieldTexts(language, field);
   const kasas = useMemo(() => groups.flatMap((g) => g.kasas), [groups]);
-  const dist = useMemo(() => computeDistribution(records, kasas, inPeriod), [records, kasas, inPeriod]);
+  const dist = useMemo(() => computeDistribution(records, kasas, inPeriod, field), [records, kasas, inPeriod, field]);
   const rowOf = useMemo(() => new Map(dist.rows.map((r) => [r.kasa, r])), [dist]);
   const shownGroups = groups
     .map((g) => ({ ...g, rows: g.kasas.map((k) => rowOf.get(k)).filter((r) => r !== undefined) }))
     .filter((g) => g.rows.length > 0);
 
-  const noPersonLabel = tx(language, "Kişisiz", "No person", "Bê kes");
+  const noPersonLabel = T.none;
   const personLabel = (key: string, name: string) => (key === NO_PERSON ? noPersonLabel : localizeData(name, language));
   const sumOf = (rows: typeof dist.rows) => ({
     income: mergeBy(rows.map((r) => r.income)),
@@ -82,18 +152,19 @@ export function DistributionTable({
   const issues = useMemo(() => {
     const wanted = new Set(kasas);
     const expenses = records.filter((x) => x.kind === "expense" && wanted.has(x.cashAccount) && inPeriod(x) && !isStatExcluded(x) && x.amount);
-    const similar = similarPersons(expenses.map((x) => x.person));
+    const similar = similarPersons(expenses.map((x) => fieldValue(x, field)));
     return expenses
       .map((x) => {
-        const issue: PersonIssue | null = personIssue(x.person) ?? (similar.has(personKeyOf(x.person)) ? "similar" : null);
-        return { x, issue, others: similar.get(personKeyOf(x.person)) ?? [] };
+        const value = fieldValue(x, field);
+        const issue: PersonIssue | null = fieldIssue(value, field) ?? (similar.has(personKeyOf(value)) ? "similar" : null);
+        return { x, issue, others: similar.get(personKeyOf(value)) ?? [] };
       })
       .filter((r): r is { x: RecordItem; issue: PersonIssue; others: string[] } => r.issue !== null)
       .sort((a, b) => b.x.date.localeCompare(a.x.date) || b.x.id - a.x.id);
-  }, [records, kasas, inPeriod]);
+  }, [records, kasas, inPeriod, field]);
   const issueText = (issue: PersonIssue, others: string[]) =>
     ({
-      empty: tx(language, "Kişi boş", "Person is empty", "Kes vala ye"),
+      empty: T.empty,
       long: tx(language, "Açıklama gibi uzun", "Long, like a description", "Dirêj e, wek ravekirinê"),
       combined: tx(language, "Birden çok kişi", "More than one person", "Ji yek kesî zêdetir"),
       similar: `${tx(language, "Benzer yazılış", "Similar spelling", "Nivîsa nêzîk")}: ${others.join(", ")}`,
@@ -160,7 +231,7 @@ export function DistributionTable({
         tx(language, "Toplam gider", "Total expenses", "Mesrefa giştî"),
         tx(language, "Kalan", "Remaining", "Mayî"),
       ];
-      const title = sheet.addRow([`${tx(language, "Dağıtım tablosu", "Distribution table", "Tabloya belavkirinê")} · ${periodWord}`]);
+      const title = sheet.addRow([`${T.title} · ${periodWord}`]);
       title.font = { bold: true, size: 13 };
       const argb = (hex: string) => `FF${hex.slice(1).toUpperCase()}`;
       const personColor = (col: number) => (col > 3 && col <= 3 + dist.persons.length ? colorOf(dist.persons[col - 4].key, col - 4) : null);
@@ -195,7 +266,7 @@ export function DistributionTable({
       }
       put(tx(language, "Genel toplam", "Grand total", "Giştiya giştî"), grand, "total");
       sheet.columns = heads.map((_, i) => ({ width: i === 0 ? 28 : i === 1 ? 10 : 17 }));
-      await downloadWorkbook(workbook, `dagitim-tablosu-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      await downloadWorkbook(workbook, `${T.file}-${new Date().toISOString().slice(0, 10)}.xlsx`);
     } catch {
       notify(tx(language, "Excel dosyası oluşturulamadı.", "Could not create the Excel file.", "Pelê Excel nehat çêkirin."));
     }
@@ -204,13 +275,15 @@ export function DistributionTable({
   return (
     <div className="distribution">
       <div className="panel distHead">
+        <div className="distMode" role="radiogroup" aria-label={tx(language, "Tablo türü", "Table type", "Cureyê tabloyê")}>
+          {(["person", "project"] as const).map((f) => (
+            <button key={f} type="button" role="radio" aria-checked={field === f} className={field === f ? "active" : ""} onClick={() => chooseField(f)}>
+              {f === "person" ? tx(language, "Kişiye göre", "By person", "Li gor kesan") : tx(language, "Birime göre", "By unit", "Li gor yekîneyê")}
+            </button>
+          ))}
+        </div>
         <p>
-          {tx(
-            language,
-            "Her kasanın aldığı para, giderlerinin kişilere dağılımı ve kalan. Sütunlar kayıtlardaki Kişi alanından oluşur; birden çok para birimi alt alta ayrı toplanır. Bir tutara tıklayınca o tutarı oluşturan kayıtlar açılır.",
-            "Money received by each cash account, how its expenses were distributed to people, and what remains. Columns come from the records' Person field; currencies are totalled separately, one under the other. Click an amount to see the records behind it.",
-            "Pereyê her qaseyê standiye, belavbûna mesrefan li ser kesan û ya mayî. Stûn ji qada Kes a tomaran tên; dirav cuda têne berhevkirin. Li meblaxekê bitikîne da ku tomarên wê bibînî.",
-          )}
+          {T.intro}
           <small> · {periodWord}</small>
         </p>
         <button type="button" className="light" onClick={exportExcel} disabled={dist.rows.length === 0}>
@@ -257,29 +330,23 @@ export function DistributionTable({
       <div className="panel distIssues">
         <div className="distIssuesHead">
           <h3>
-            {tx(language, "Kontrol edilecek kişiler", "People to check", "Kesên ku divê werin kontrolkirin")}
+            {T.checkTitle}
             <em>{issues.length}</em>
           </h3>
           {canRename && (
             <button type="button" className="light" onClick={() => setRename({ from: "", to: "" })}>
-              ⇄ {tx(language, "Kişi adını değiştir", "Rename person", "Navê kesî biguherîne")}
+              ⇄ {T.rename}
             </button>
           )}
         </div>
         {issues.length === 0 ? (
-          <p className="lpEmpty">{tx(language, "Kişi alanında sorun görünmüyor.", "No problems found in the Person field.", "Di qada Kes de pirsgirêk nayê dîtin.")}</p>
+          <p className="lpEmpty">{T.noIssue}</p>
         ) : (
           <>
-            <p className="distHint">
-              {tx(
-                language,
-                "Bu gider kayıtlarının Kişi alanı boş, bir kişi adına benzemiyor ya da başka bir kişinin yazılışına çok yakın (bunlar ayrı sütunlara düşer). Düzelttiğinizde tablo kendiliğinden güncellenir.",
-                "The Person field of these expense records is empty, does not look like a person's name, or is spelled almost like another person (these end up in separate columns). The table updates as soon as you fix them.",
-                "Qada Kes a van tomaran vala ye an ne wek navê kesekî ye. Dema tu rast bikî tablo bixwe nû dibe.",
-              )}
-            </p>
+            <p className="distHint">{T.hint}</p>
             <RecordList
               language={language}
+              field={field}
               rows={issues.map((r) => r.x)}
               reason={(x) => { const r = issues.find((i) => i.x === x)!; return issueText(r.issue, r.others); }}
               canEditKind={canEditKind}
@@ -288,7 +355,7 @@ export function DistributionTable({
                 canRename
                   ? (x) => {
                       const r = issues.find((i) => i.x === x);
-                      return r?.issue === "similar" ? () => setRename({ from: x.person, to: r.others[0] ?? "" }) : undefined;
+                      return r?.issue === "similar" ? () => setRename({ from: fieldValue(x, field), to: r.others[0] ?? "" }) : undefined;
                     }
                   : undefined
               }
@@ -300,6 +367,7 @@ export function DistributionTable({
       {rename && (
         <RenamePersonModal
           language={language}
+          field={field}
           records={records}
           initial={rename}
           onDone={() => {
@@ -320,8 +388,9 @@ export function DistributionTable({
               inPeriod(x) &&
               !isStatExcluded(x) &&
               x.amount &&
-              (drill.person === undefined || personKeyOf(x.person) === drill.person),
+              (drill.person === undefined || personKeyOf(fieldValue(x, field)) === drill.person),
           )}
+          field={field}
           canEditKind={canEditKind}
           onEdit={(x) => {
             setDrill(null);
@@ -336,6 +405,7 @@ export function DistributionTable({
 
 function RecordList({
   language,
+  field,
   rows,
   reason,
   canEditKind,
@@ -343,6 +413,7 @@ function RecordList({
   onMerge,
 }: {
   language: Language;
+  field: DistributionField;
   rows: RecordItem[];
   reason?: (x: RecordItem) => string;
   canEditKind: (kind: RecordItem["kind"]) => boolean;
@@ -358,7 +429,7 @@ function RecordList({
             <th>{tx(language, "Tarih", "Date", "Tarîx")}</th>
             <th>{tx(language, "Kasa", "Cash account", "Qase")}</th>
             <th>{tx(language, "Ana Başlık", "Main Category", "Sernavê Sereke")}</th>
-            <th>{tx(language, "Kişi", "Person", "Kes")}</th>
+            <th>{fieldTexts(language, field).column}</th>
             <th className="num">{tx(language, "Tutar", "Amount", "Meblağ")}</th>
             <th />
           </tr>
@@ -370,7 +441,7 @@ function RecordList({
               <td>{localizeData(x.cashAccount, language)}</td>
               <td className="distSource" title={x.detail}>{localizeData(x.source, language)}</td>
               <td>
-                <span className="distPerson">{x.person || "—"}</span>
+                <span className="distPerson">{fieldValue(x, field) || "—"}</span>
                 {reason && <small className="distReason">{reason(x)}</small>}
               </td>
               <td className="num"><Money v={x.amount} c={x.currency} /></td>
@@ -396,6 +467,7 @@ function RecordList({
 
 function DrillModal({
   language,
+  field,
   drill,
   rows,
   canEditKind,
@@ -403,6 +475,7 @@ function DrillModal({
   onClose,
 }: {
   language: Language;
+  field: DistributionField;
   drill: Drill;
   rows: RecordItem[];
   canEditKind: (kind: RecordItem["kind"]) => boolean;
@@ -428,7 +501,7 @@ function DrillModal({
           </div>
           <button type="button" className="close" onClick={onClose} aria-label={tx(language, "Kapat", "Close", "Bigire")}>×</button>
         </div>
-        <RecordList language={language} rows={sorted} canEditKind={canEditKind} onEdit={onEdit} />
+        <RecordList language={language} field={field} rows={sorted} canEditKind={canEditKind} onEdit={onEdit} />
       </div>
     </div>
   );
@@ -438,12 +511,14 @@ function DrillModal({
 // kaydın değişeceği gösterilir (dryRun), onaylanınca tüm gelir ve gider kayıtlarında değişir; eski halleri Arşiv'e düşer.
 function RenamePersonModal({
   language,
+  field,
   records,
   initial,
   onDone,
   onClose,
 }: {
   language: Language;
+  field: DistributionField;
   records: RecordItem[];
   initial: { from: string; to: string };
   onDone: () => void;
@@ -454,30 +529,31 @@ function RenamePersonModal({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  const T = fieldTexts(language, field);
   // Kayıtlardaki kişiler (her yazılış ayrı), kayıt sayısıyla.
   const people = useMemo(() => {
     const count = new Map<string, number>();
     for (const x of records) {
-      const p = x.person.trim().replace(/\s+/g, " ");
+      const p = fieldValue(x, field).trim().replace(/\s+/g, " ");
       if (p) count.set(p, (count.get(p) ?? 0) + 1);
     }
     return [...count.entries()].sort((a, b) => a[0].localeCompare(b[0], "tr"));
-  }, [records]);
+  }, [records, field]);
   const [from, setFrom] = useState(initial.from.trim().replace(/\s+/g, " "));
   const [to, setTo] = useState(initial.to);
   const [preview, setPreview] = useState<{ count: number; skipped: number; kasas: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const fromKey = personKeyOf(from);
-  const matching = records.filter((x) => from && personKeyOf(x.person) === fromKey).length;
+  const matching = records.filter((x) => from && personKeyOf(fieldValue(x, field)) === fromKey).length;
   const same = !from || !to.trim() || from === to.trim().replace(/\s+/g, " ");
 
   async function send(dryRun: boolean) {
     setBusy(true);
     try {
-      const res = await fetch("/api/records/rename-person", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from, to, dryRun }) });
+      const res = await fetch("/api/records/rename-person", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ field, from, to, dryRun }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        notify(data.error || tx(language, "Kişi adı değiştirilemedi.", "Could not rename the person.", "Navê kesî nehat guhertin."));
+        notify(data.error || T.renameFailed);
         return;
       }
       if (dryRun) setPreview(data);
@@ -489,7 +565,7 @@ function RenamePersonModal({
         onDone();
       }
     } catch {
-      notify(tx(language, "Kişi adı değiştirilemedi.", "Could not rename the person.", "Navê kesî nehat guhertin."));
+      notify(T.renameFailed);
     } finally {
       setBusy(false);
     }
@@ -497,18 +573,11 @@ function RenamePersonModal({
 
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="modal distRenameModal" role="dialog" aria-label={tx(language, "Kişi adını değiştir", "Rename person", "Navê kesî biguherîne")} onClick={(e) => e.stopPropagation()}>
+      <div className="modal distRenameModal" role="dialog" aria-label={T.rename} onClick={(e) => e.stopPropagation()}>
         <div className="modalHead">
           <div>
-            <h2>{tx(language, "Kişi adını değiştir", "Rename person", "Navê kesî biguherîne")}</h2>
-            <p>
-              {tx(
-                language,
-                "Seçtiğiniz kişinin geçtiği tüm gelir ve gider kayıtlarında Kişi alanı yeni adla değiştirilir. Her kaydın eski hali Arşiv'de saklanır.",
-                "The Person field is changed to the new name in every income and expense record of the selected person. The old version of each record is kept in the Archive.",
-                "Di hemû tomarên dahat û mesrefê yên vî kesî de qada Kes bi navê nû tê guhertin. Rewşa kevn a her tomarê di Arşîvê de dimîne.",
-              )}
-            </p>
+            <h2>{T.rename}</h2>
+            <p>{T.renameIntro}</p>
           </div>
           <button type="button" onClick={onClose} aria-label={tx(language, "Kapat", "Close", "Bigire")}>×</button>
         </div>
@@ -516,7 +585,7 @@ function RenamePersonModal({
           <label>
             <span>{tx(language, "Eski ad", "Current name", "Navê kevn")}</span>
             <select value={from} onChange={(e) => { setFrom(e.target.value); setPreview(null); }}>
-              <option value="">{tx(language, "Kişi seçin", "Choose a person", "Kesekî hilbijêre")}</option>
+              <option value="">{T.choose}</option>
               {people.map(([p, n]) => <option key={p} value={p}>{p} ({n})</option>)}
             </select>
           </label>
