@@ -5345,3 +5345,77 @@ td.amount > data:not(:only-child) > .mny { display: inline-flex; width: auto; }
 /* "hidden" yapışmayı engeller; "clip" yuvarlak köşeyi korur, yapışmayı bozmaz. */
 .kasaResultGroup, .archiveAccordion { overflow: clip; }
 @media print { .stickyScroll { display: none; } }
+
+/* Kasa-Gelir-Gider Detayları → Dağıtım tablosu (components/DistributionTable.tsx). */
+.distribution { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.distribution > * { min-width: 0; }
+.distHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; }
+.distHead p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.distHead button { flex: none; }
+.distTable { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
+/* Genel .lpTable / .adTable kuralları (sütun genişlikleri, hizalar) bu tabloya uygulanmaz. */
+.distTable > * > tr > th, .distTable > * > tr > td { width: auto; padding: 12px 14px; white-space: nowrap; vertical-align: middle; border-bottom: 1px solid #e6e9ef; font-size: 13px; overflow-wrap: normal; }
+.distTable thead th { position: static; background: #12243c !important; color: #fff; font-size: 11.5px; font-weight: 700; text-align: center; border-bottom: 0; padding: 13px 14px; }
+.distTable thead th:first-child { text-align: left; }
+.distTable thead th.pos { color: #7ee2ae; }
+.distTable thead th.distPersonHead { background: #12243c !important; }
+.distChip { display: inline-block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; padding: 3px 12px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; vertical-align: middle; }
+.distTable td.num { min-width: 120px; text-align: right; font-variant-numeric: tabular-nums; color: #2b3441; }
+.distTable td.pos { color: #0f8a55; font-weight: 700; }
+.distDash { color: #a7afbb; }
+/* Toplam gider: kalın koyu çizgilerle ayrılmış, kalın yazılı sütun. */
+.distTable th.distTotalCol, .distTable td.distTotalCol { border-left: 2px solid #12243c; border-right: 2px solid #12243c; }
+.distTable td.distTotalCol { background: #e3eaf3; font-weight: 700; color: #12243c; }
+.distTable td.distRemain { background: #f1f3f6; font-weight: 700; }
+.distTable .distPos { color: #0f8a55; }
+.distTable .distNeg { color: #d63a3a; }
+/* Kasa sütunu yana kaydırınca solda sabit kalır. */
+.distTable > * > tr > :first-child { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; box-shadow: 1px 0 0 #e6e9ef; }
+.distTable thead th:first-child { z-index: 3; }
+.distTable tbody th { color: #1d2735; font-weight: 600; }
+.distTable .distKasa th { padding-left: 30px; }
+.distTable tbody tr.distKasa:hover > * { box-shadow: inset 0 0 0 999px rgba(18, 36, 60, 0.035); }
+.distTable tbody tr.distKasa:hover > :first-child { box-shadow: inset 0 0 0 999px rgba(18, 36, 60, 0.035), 1px 0 0 #e6e9ef; }
+/* Çalışma alanı ara toplamı: hafif koyu ton, kalın yazı. */
+.distTable .distGroup > * { font-weight: 700; box-shadow: inset 0 0 0 999px rgba(18, 36, 60, 0.055); border-top: 1px solid #d5dbe4; }
+.distTable .distGroup > :first-child { background: #eef1f6; box-shadow: 1px 0 0 #e6e9ef; }
+/* Genel toplam: başlıkla aynı koyu satır. */
+.distTable .distGrand > * { background: #12243c !important; color: #fff !important; font-weight: 700; border-bottom: 0; }
+.distTable .distGrand .distDash { color: #5d6b80; }
+.distTable .distGrand .distPos { color: #7ee2ae; }
+.distTable .distGrand .distNeg { color: #ff9d9d; }
+.distTable .msLine { font-size: inherit !important; }
+.distCell { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: right; cursor: pointer; }
+.distCell:hover { text-decoration: underline; text-underline-offset: 3px; }
+.distTable .moneyStack { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+/* Kopyalama simgesi yalnız satırın üzerine gelince görünür (tablo sade kalsın). */
+.distTable .copyAmt { opacity: 0; }
+.distTable tr:hover .copyAmt { opacity: 0.45; }
+.distTable tr:hover .copyAmt:hover { opacity: 1; }
+.distIssues { padding: 14px 16px; }
+.distIssuesHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.distIssuesHead h3 { margin: 0 !important; }
+.distRenameModal { width: min(620px, 100%); }
+.distRenameModal .modalHead p { margin: 4px 0 14px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.distRenameForm { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; }
+.distRenameForm label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+.distRenameForm select, .distRenameForm input { padding: 9px 10px; border: 1px solid #d6deea; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: var(--ink); }
+.distRenameArrow { padding-bottom: 9px; font-size: 18px; color: var(--muted); }
+.distRenameInfo { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #f5f7fb; font-size: 12.5px; }
+.distIssues h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; }
+.distIssues h3 em { font-style: normal; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: #fde8e8; color: var(--red); }
+.distHint { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+.distListWrap { overflow-x: auto; }
+.distList { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.distList th, .distList td { padding: 8px 10px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.distList thead th { background: #f8f9fc; color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.distList tbody tr:last-child td { border-bottom: 0; }
+.distList td:nth-child(1) { white-space: nowrap; }
+.distList td.distSource { min-width: 160px; max-width: 320px; }
+.distEditBtn { padding: 4px 9px; }
+.distList td.num, .distList th.num { text-align: right; white-space: nowrap; }
+.distPerson { display: block; max-width: 220px; overflow-wrap: anywhere; }
+.distReason { display: block; margin-top: 2px; font-size: 11px; color: var(--red); }
+.distEdit { width: 1%; white-space: nowrap; text-align: right; }
+.distModal { width: min(900px, 100%); }
+.distModal .modalHead p { margin: 4px 0 12px; font-size: 12.5px; color: var(--muted); }

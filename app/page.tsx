@@ -1116,6 +1116,10 @@ export default function Home() {
               exchangeRates={exchangeRates}
               isSuperAdmin={profile.isSuperAdmin}
               goTo={goPage}
+              canEditKind={(k) => !viewAs && (profile.isAdmin || profile.permissions.includes(k))}
+              onEdit={(item) => setModal({ kind: item.kind, item })}
+              canRename={!viewAs && (profile.isAdmin || profile.permissions.includes("expense"))}
+              onRecordsChanged={() => { refreshRecords(); if (archiveLoaded) refreshArchive(); }}
             />
           )}
           {page === "analysis" && (
