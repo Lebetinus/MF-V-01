@@ -38,6 +38,8 @@ export type RecordItem = {
   amount: number;
   currency: string;
   project: string;
+  // Rumuz: kişinin kısa takma adı (Dağıtım tablosu rumuza göre de kurulur); eski kayıtlarda boş.
+  alias?: string;
   tags: string[];
   // Kayda iliştirilen dış bağlantı (http/https); yoksa boş.
   link?: string;

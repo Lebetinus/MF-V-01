@@ -25,6 +25,7 @@ export async function exportRecordsExcel(
     tx(language, "Etiketler", "Tags", "Etîket"),
     tx(language, "Tür", "Type", "Cure"),
     tx(language, "Kasa", "Cash Account", "Qase"),
+    tx(language, "Rumuz", "Alias", "Leqeb"),
   ];
   const workbook = await newWorkbook();
   const sheet = workbook.addWorksheet("Kayitlar");
@@ -42,6 +43,7 @@ export async function exportRecordsExcel(
       x.tags.join(", "),
       x.kind === "income" ? tx(language, "Gelir", "Income", "Dahat") : tx(language, "Gider", "Expense", "Mesref"),
       x.cashAccount,
+      x.alias ?? "",
     ]).getCell(6).numFmt = excelMoneyFormat(x.currency);
   }
   const safeName = (source === "Tümü" ? title : source).replace(/[\\/:*?"<>|]/g, "-");
@@ -126,6 +128,7 @@ export async function importRecordsExcel(
           ),
           note: String(get("Not", "Note", "Nîşe") || ""),
           person: String(get("Kişi", "Person", "Kes") || ""),
+          alias: String(get("Rumuz", "Alias", "Leqeb") || ""),
           amount: Number(get("Miktar", "Amount", "Meblağ") || 0),
           currency: String(
             get("Para Birimi", "Currency", "Yekeya Pere") || "USD",

@@ -12,9 +12,9 @@ import { downloadWorkbook, newWorkbook } from "../lib/excel";
 import { notify } from "../lib/notify";
 import type { Language, RecordItem } from "../lib/types";
 
-// Kasa-Gelir-Gider Detayları → "Dağıtım" sekmesi: kasaların aldığı para, giderlerinin kişilere (ya da birimlere)
+// Kasa-Gelir-Gider Detayları → "Dağıtım" sekmesi: kasaların aldığı para, giderlerinin kişilere (ya da rumuzlara)
 // dağılımı, toplam gider ve kalan (Google Sheets'teki "Kasa Gelirleri / Gider Detay / Sonuç / Kalan Sonuç" tablosunun
-// karşılığı). Üstteki seçenekle sütunlar Kişi alanından ya da Birim Adı alanından oluşur. Hesap: lib/distribution.ts.
+// karşılığı). Üstteki seçenekle sütunlar Kişi alanından ya da Rumuz alanından oluşur. Hesap: lib/distribution.ts.
 // Bir hücreye tıklayınca o tutarı oluşturan kayıtlar listelenir; altta o alanı muhtemelen hatalı olan gider kayıtları
 // düzeltilmek üzere listelenir.
 
@@ -24,16 +24,16 @@ const MODE_KEY = "mfv01.distribution.field";
 
 // Seçili alana göre değişen metinler.
 function fieldTexts(language: Language, field: DistributionField) {
-  const unit = field === "project";
+  const alias = field === "alias";
   return {
-    column: unit ? tx(language, "Birim Adı", "Unit Name", "Navê Yekîneyê") : tx(language, "Kişi", "Person", "Kes"),
-    none: unit ? tx(language, "Birimsiz", "No unit", "Bê yekîne") : tx(language, "Kişisiz", "No person", "Bê kes"),
-    intro: unit
+    column: alias ? tx(language, "Rumuz", "Alias", "Leqeb") : tx(language, "Kişi", "Person", "Kes"),
+    none: alias ? tx(language, "Rumuzsuz", "No alias", "Bê leqeb") : tx(language, "Kişisiz", "No person", "Bê kes"),
+    intro: alias
       ? tx(
           language,
-          "Her kasanın aldığı para, giderlerinin birimlere dağılımı ve kalan. Sütunlar kayıtlardaki Birim Adı alanından oluşur; birden çok para birimi alt alta ayrı toplanır. Bir tutara tıklayınca o tutarı oluşturan kayıtlar açılır.",
-          "Money received by each cash account, how its expenses were distributed to units, and what remains. Columns come from the records' Unit Name field; currencies are totalled separately, one under the other. Click an amount to see the records behind it.",
-          "Pereyê her qaseyê standiye, belavbûna mesrefan li ser yekîneyan û ya mayî. Stûn ji qada Navê Yekîneyê tên; dirav cuda têne berhevkirin. Li meblaxekê bitikîne da ku tomarên wê bibînî.",
+          "Her kasanın aldığı para, giderlerinin rumuzlara dağılımı ve kalan. Sütunlar kayıtlardaki Rumuz alanından oluşur; birden çok para birimi alt alta ayrı toplanır. Bir tutara tıklayınca o tutarı oluşturan kayıtlar açılır.",
+          "Money received by each cash account, how its expenses were distributed by alias, and what remains. Columns come from the records' Alias field; currencies are totalled separately, one under the other. Click an amount to see the records behind it.",
+          "Pereyê her qaseyê standiye, belavbûna mesrefan li ser leqeban û ya mayî. Stûn ji qada Leqeb tên; dirav cuda têne berhevkirin. Li meblaxekê bitikîne da ku tomarên wê bibînî.",
         )
       : tx(
           language,
@@ -41,14 +41,14 @@ function fieldTexts(language: Language, field: DistributionField) {
           "Money received by each cash account, how its expenses were distributed to people, and what remains. Columns come from the records' Person field; currencies are totalled separately, one under the other. Click an amount to see the records behind it.",
           "Pereyê her qaseyê standiye, belavbûna mesrefan li ser kesan û ya mayî. Stûn ji qada Kes a tomaran tên; dirav cuda têne berhevkirin. Li meblaxekê bitikîne da ku tomarên wê bibînî.",
         ),
-    checkTitle: unit ? tx(language, "Kontrol edilecek birimler", "Units to check", "Yekîneyên ku divê werin kontrolkirin") : tx(language, "Kontrol edilecek kişiler", "People to check", "Kesên ku divê werin kontrolkirin"),
-    noIssue: unit ? tx(language, "Birim Adı alanında sorun görünmüyor.", "No problems found in the Unit Name field.", "Di qada Navê Yekîneyê de pirsgirêk nayê dîtin.") : tx(language, "Kişi alanında sorun görünmüyor.", "No problems found in the Person field.", "Di qada Kes de pirsgirêk nayê dîtin."),
-    hint: unit
+    checkTitle: alias ? tx(language, "Kontrol edilecek rumuzlar", "Aliases to check", "Leqebên ku divê werin kontrolkirin") : tx(language, "Kontrol edilecek kişiler", "People to check", "Kesên ku divê werin kontrolkirin"),
+    noIssue: alias ? tx(language, "Rumuz alanında sorun görünmüyor.", "No problems found in the Alias field.", "Di qada Leqeb de pirsgirêk nayê dîtin.") : tx(language, "Kişi alanında sorun görünmüyor.", "No problems found in the Person field.", "Di qada Kes de pirsgirêk nayê dîtin."),
+    hint: alias
       ? tx(
           language,
-          "Bu gider kayıtlarının Birim Adı alanı boş ya da başka bir birimin yazılışına çok yakın (bunlar ayrı sütunlara düşer). Düzelttiğinizde tablo kendiliğinden güncellenir.",
-          "The Unit Name field of these expense records is empty or spelled almost like another unit (these end up in separate columns). The table updates as soon as you fix them.",
-          "Qada Navê Yekîneyê ya van tomaran vala ye an nêzîkî yekîneyeke din e. Dema tu rast bikî tablo bixwe nû dibe.",
+          "Bu gider kayıtlarının Rumuz alanı boş, bir rumuza benzemiyor ya da başka bir rumuzun yazılışına çok yakın (bunlar ayrı sütunlara düşer). Düzelttiğinizde tablo kendiliğinden güncellenir.",
+          "The Alias field of these expense records is empty, does not look like an alias, or is spelled almost like another alias (these end up in separate columns). The table updates as soon as you fix them.",
+          "Qada Leqeb a van tomaran vala ye an nêzîkî leqebeke din e. Dema tu rast bikî tablo bixwe nû dibe.",
         )
       : tx(
           language,
@@ -56,14 +56,15 @@ function fieldTexts(language: Language, field: DistributionField) {
           "The Person field of these expense records is empty, does not look like a person's name, or is spelled almost like another person (these end up in separate columns). The table updates as soon as you fix them.",
           "Qada Kes a van tomaran vala ye an ne wek navê kesekî ye. Dema tu rast bikî tablo bixwe nû dibe.",
         ),
-    empty: unit ? tx(language, "Birim boş", "Unit is empty", "Yekîne vala ye") : tx(language, "Kişi boş", "Person is empty", "Kes vala ye"),
-    rename: unit ? tx(language, "Birim adını değiştir", "Rename unit", "Navê yekîneyê biguherîne") : tx(language, "Kişi adını değiştir", "Rename person", "Navê kesî biguherîne"),
-    renameIntro: unit
+    empty: alias ? tx(language, "Rumuz boş", "Alias is empty", "Leqeb vala ye") : tx(language, "Kişi boş", "Person is empty", "Kes vala ye"),
+    combined: alias ? tx(language, "Birden çok rumuz", "More than one alias", "Ji yek leqebê zêdetir") : tx(language, "Birden çok kişi", "More than one person", "Ji yek kesî zêdetir"),
+    rename: alias ? tx(language, "Rumuzu değiştir", "Rename alias", "Leqebê biguherîne") : tx(language, "Kişi adını değiştir", "Rename person", "Navê kesî biguherîne"),
+    renameIntro: alias
       ? tx(
           language,
-          "Seçtiğiniz birimin geçtiği tüm gelir ve gider kayıtlarında Birim Adı alanı yeni adla değiştirilir. Her kaydın eski hali Arşiv'de saklanır.",
-          "The Unit Name field is changed to the new name in every income and expense record of the selected unit. The old version of each record is kept in the Archive.",
-          "Di hemû tomarên dahat û mesrefê yên vê yekîneyê de qada Navê Yekîneyê bi navê nû tê guhertin. Rewşa kevn a her tomarê di Arşîvê de dimîne.",
+          "Seçtiğiniz rumuzun geçtiği tüm gelir ve gider kayıtlarında Rumuz alanı yeni adla değiştirilir. Her kaydın eski hali Arşiv'de saklanır.",
+          "The Alias field is changed to the new name in every income and expense record with the selected alias. The old version of each record is kept in the Archive.",
+          "Di hemû tomarên dahat û mesrefê yên bi vî leqebî de qada Leqeb bi navê nû tê guhertin. Rewşa kevn a her tomarê di Arşîvê de dimîne.",
         )
       : tx(
           language,
@@ -71,10 +72,10 @@ function fieldTexts(language: Language, field: DistributionField) {
           "The Person field is changed to the new name in every income and expense record of the selected person. The old version of each record is kept in the Archive.",
           "Di hemû tomarên dahat û mesrefê yên vî kesî de qada Kes bi navê nû tê guhertin. Rewşa kevn a her tomarê di Arşîvê de dimîne.",
         ),
-    choose: unit ? tx(language, "Birim seçin", "Choose a unit", "Yekîneyekê hilbijêre") : tx(language, "Kişi seçin", "Choose a person", "Kesekî hilbijêre"),
-    renameFailed: unit ? tx(language, "Birim adı değiştirilemedi.", "Could not rename the unit.", "Navê yekîneyê nehat guhertin.") : tx(language, "Kişi adı değiştirilemedi.", "Could not rename the person.", "Navê kesî nehat guhertin."),
-    title: unit ? tx(language, "Dağıtım tablosu (birime göre)", "Distribution table (by unit)", "Tabloya belavkirinê (li gor yekîneyê)") : tx(language, "Dağıtım tablosu (kişiye göre)", "Distribution table (by person)", "Tabloya belavkirinê (li gor kesan)"),
-    file: unit ? "dagitim-tablosu-birim" : "dagitim-tablosu-kisi",
+    choose: alias ? tx(language, "Rumuz seçin", "Choose an alias", "Leqebekê hilbijêre") : tx(language, "Kişi seçin", "Choose a person", "Kesekî hilbijêre"),
+    renameFailed: alias ? tx(language, "Rumuz değiştirilemedi.", "Could not rename the alias.", "Leqeb nehat guhertin.") : tx(language, "Kişi adı değiştirilemedi.", "Could not rename the person.", "Navê kesî nehat guhertin."),
+    title: alias ? tx(language, "Dağıtım tablosu (rumuza göre)", "Distribution table (by alias)", "Tabloya belavkirinê (li gor leqebê)") : tx(language, "Dağıtım tablosu (kişiye göre)", "Distribution table (by person)", "Tabloya belavkirinê (li gor kesan)"),
+    file: alias ? "dagitim-tablosu-rumuz" : "dagitim-tablosu-kisi",
   };
 }
 
@@ -119,10 +120,10 @@ export function DistributionTable({
 }) {
   const [drill, setDrill] = useState<Drill | null>(null);
   const [rename, setRename] = useState<{ from: string; to: string } | null>(null);
-  // Sütunlar Kişi alanından mı, Birim Adı alanından mı oluşsun; seçim tarayıcıda hatırlanır.
+  // Sütunlar Kişi alanından mı, Rumuz alanından mı oluşsun; seçim tarayıcıda hatırlanır.
   // (Sekme yalnız tarayıcıda, kullanıcı tıklayınca açılır; sunucuda çizilmez.)
   const [field, setField] = useState<DistributionField>(() => {
-    try { return typeof window !== "undefined" && window.localStorage.getItem(MODE_KEY) === "project" ? "project" : "person"; } catch { return "person"; }
+    try { return typeof window !== "undefined" && window.localStorage.getItem(MODE_KEY) === "alias" ? "alias" : "person"; } catch { return "person"; }
   });
   const chooseField = (f: DistributionField) => {
     setField(f);
@@ -166,7 +167,7 @@ export function DistributionTable({
     ({
       empty: T.empty,
       long: tx(language, "Açıklama gibi uzun", "Long, like a description", "Dirêj e, wek ravekirinê"),
-      combined: tx(language, "Birden çok kişi", "More than one person", "Ji yek kesî zêdetir"),
+      combined: T.combined,
       similar: `${tx(language, "Benzer yazılış", "Similar spelling", "Nivîsa nêzîk")}: ${others.join(", ")}`,
     })[issue];
 
@@ -276,9 +277,9 @@ export function DistributionTable({
     <div className="distribution">
       <div className="panel distHead">
         <div className="distMode" role="radiogroup" aria-label={tx(language, "Tablo türü", "Table type", "Cureyê tabloyê")}>
-          {(["person", "project"] as const).map((f) => (
+          {(["person", "alias"] as const).map((f) => (
             <button key={f} type="button" role="radio" aria-checked={field === f} className={field === f ? "active" : ""} onClick={() => chooseField(f)}>
-              {f === "person" ? tx(language, "Kişiye göre", "By person", "Li gor kesan") : tx(language, "Birime göre", "By unit", "Li gor yekîneyê")}
+              {f === "person" ? tx(language, "Kişiye göre", "By person", "Li gor kesan") : tx(language, "Rumuza göre", "By alias", "Li gor leqebê")}
             </button>
           ))}
         </div>

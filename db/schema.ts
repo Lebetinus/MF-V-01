@@ -126,6 +126,8 @@ export const records = pgTable("records", {
   detail: text("detail").notNull().default(""),
   note: text("note").notNull().default(""),
   person: text("person").notNull().default(""),
+  // Rumuz: parayı alan/veren kişinin kısa takma adı; Dağıtım tablosu kişiye göre olduğu gibi rumuza göre de kurulur.
+  alias: text("alias").notNull().default(""),
   amount: numeric("amount", { precision: 14, scale: 2, mode: "number" }).notNull().default(0),
   currency: text("currency").notNull().default("USD"),
   project: text("project").notNull().default(""),

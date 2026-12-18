@@ -29,6 +29,7 @@ export function RecordViewPanel({ language, record: x, canEdit, inline, onClose,
   const rows: [string, string][] = [
     [tx(language, "Kasa", "Cash account", "Qase"), x.cashAccount],
     [tx(language, "Kişi", "Person", "Kes"), x.person],
+    [tx(language, "Rumuz", "Alias", "Leqeb"), x.alias ?? ""],
     [tx(language, "Birim", "Unit", "Yekîne"), x.project],
     [tx(language, "Etiketler", "Tags", "Etîket"), (x.tags ?? []).join(", ")],
   ].filter(([, v]) => v && v.trim()) as [string, string][];

@@ -124,6 +124,8 @@ export const recordInputSchema = z.object({
   detail: shortText(2000),
   note: shortText(2000),
   person: shortText(200),
+  // Rumuz: kişinin kısa takma adı (eski istemciler göndermez → boş).
+  alias: shortText(200),
   amount: amountSchema,
   currency: currencySchema.optional().default("USD"),
   project: shortText(200),
@@ -153,6 +155,7 @@ export const recordUpdateSchema = z.object({
   detail: z.string().max(2000).optional(),
   note: z.string().max(2000).optional(),
   person: z.string().max(200).optional(),
+  alias: z.string().max(200).optional(),
   amount: amountSchema.optional(),
   currency: currencySchema.optional(),
   project: z.string().max(200).optional(),
