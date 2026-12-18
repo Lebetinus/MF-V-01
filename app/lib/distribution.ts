@@ -33,10 +33,10 @@ export const minusBy = (a: ByCurrency, b: ByCurrency): ByCurrency =>
 
 export const personKeyOf = (person: string) => (normalizeParty(person) ? partyKey(person) : NO_PERSON);
 
-// Tablo iki türlü kurulabilir: sütunlar kayıtların Kişi alanından ("person") ya da Birim Adı alanından ("project") oluşur.
+// Tablo iki türlü kurulabilir: sütunlar kayıtların Kişi alanından ("person") ya da Rumuz alanından ("alias") oluşur.
 // Her iki alanda da aynı ad büyük/küçük harf ve boşluk farkıyla yazılmışsa tek sütunda toplanır.
-export type DistributionField = "person" | "project";
-export const fieldValue = (x: RecordItem, field: DistributionField): string => (field === "project" ? x.project : x.person) ?? "";
+export type DistributionField = "person" | "alias";
+export const fieldValue = (x: RecordItem, field: DistributionField): string => (field === "alias" ? x.alias : x.person) ?? "";
 
 // kasas: tabloda görünecek kasalar, görünecekleri sırayla. Hiç hareketi olmayan kasalar tabloya girmez.
 export function computeDistribution(
@@ -97,10 +97,9 @@ export function personIssue(person: string): PersonIssue | null {
   if (/[+&/,;]|\s(ve|and|û)\s/i.test(p)) return "combined";
   return null;
 }
-// Birim adları uzun ya da birleşik olabilir (ör. "Proje Garis / Saha"): yalnız boş olanlar sorunludur.
-export function fieldIssue(value: string, field: DistributionField): PersonIssue | null {
-  if (field === "person") return personIssue(value);
-  return normalizeParty(value) ? null : "empty";
+// Rumuz da kişi adı gibi kısa olmalıdır; aynı kurallar uygulanır.
+export function fieldIssue(value: string, _field: DistributionField): PersonIssue | null {
+  return personIssue(value);
 }
 
 // Noktalama ve boşluk farkıyla ayrı sütunlara düşen kişiler ("SDR" / "SD-R", "Ş.DILGEŞ" / "Ş DILGEŞ"): her kişi anahtarı

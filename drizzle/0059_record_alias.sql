@@ -1,0 +1,1 @@
+ALTER TABLE "records" ADD COLUMN "alias" text DEFAULT '' NOT NULL;

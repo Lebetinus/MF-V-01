@@ -54,6 +54,7 @@ export const POST = withErrorHandling(async (request: Request) => {
           detail: r.detail,
           note: r.note,
           person: r.person,
+          alias: r.alias,
           amount: r.amount,
           currency: r.currency,
           project: r.project,

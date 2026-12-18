@@ -7,10 +7,10 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 // (bkz. columnOrder/columnWidths in Records()). Tek bir liste hem sütun
 // kimliklerini hem de varsayılan genişliklerini taşır; sırası
 // DEFAULT_COLUMN_ORDER'ın başlangıç durumudur.
-export type ColumnId = "date" | "title" | "workspace" | "documents" | "detail" | "messages" | "person" | "amount" | "location" | "tags" | "debt" | "action";
-// Ana görünüm: Tarih, Ana Başlık, Detay, Çalışma Alanı, Kişi, Belgeler, Miktar, Etiket, İşlem. Mesajlar ve Kasa Yeri ana
+export type ColumnId = "date" | "title" | "workspace" | "documents" | "detail" | "messages" | "person" | "alias" | "amount" | "location" | "tags" | "debt" | "action";
+// Ana görünüm: Tarih, Ana Başlık, Detay, Çalışma Alanı, Kişi, Rumuz, Belgeler, Miktar, Etiket, İşlem. Mesajlar ve Kasa Yeri ana
 // tabloda yok; not da tabloda gösterilmez (kayıt panelinde okunur).
-const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "detail", "workspace", "person", "documents", "amount", "tags", "debt", "action"];
+const DEFAULT_COLUMN_ORDER: ColumnId[] = ["date", "title", "detail", "workspace", "person", "alias", "documents", "amount", "tags", "debt", "action"];
 // Detay/Not ve Mesajlar öntanımlı olarak en dar iki sütun — uzun metin
 // satıra sığmayınca satırı büyütmek yerine tek satırda "..." ile kesilir
 // (bkz. renderCell'deki .cellDetailText ve .messagesCellText), böylece
@@ -27,6 +27,7 @@ const DEFAULT_COLUMN_WIDTHS: Record<ColumnId, number> = {
   detail: 160,
   messages: 110,
   person: 80,
+  alias: 80,
   amount: MIN_AMOUNT_WIDTH,
   location: 120,
   tags: 100,
@@ -69,6 +70,12 @@ export function useColumnLayout() {
             const at = valid.indexOf("title");
             valid.splice(at < 0 ? valid.length : at + 1, 0, "detail");
             missing.splice(missing.indexOf("detail"), 1);
+          }
+          // Yeni "Rumuz" sütunu, kayıtlı sıralarda Kişi'nin hemen arkasına konur.
+          if ((missing as string[]).includes("alias")) {
+            const at = valid.indexOf("person");
+            valid.splice(at < 0 ? valid.length : at + 1, 0, "alias");
+            missing.splice(missing.indexOf("alias"), 1);
           }
           const merged = [...valid, ...missing];
           // Yeni "Borç" simge sütunu, kayıtlı sıralarda Etiket ile İşlem arasına konur.

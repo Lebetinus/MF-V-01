@@ -5409,6 +5409,9 @@ td.amount > data:not(:only-child) > .mny { display: inline-flex; width: auto; }
 .distIssues h3 em { font-style: normal; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: #fde8e8; color: var(--red); }
 .distHint { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
 .distListWrap { overflow-x: auto; }
+/* Uzun kontrol listesi (ör. rumuzlar henüz girilmemişken) sayfayı uzatmasın: kendi içinde kayar, başlık üstte kalır. */
+.distIssues .distListWrap { max-height: 560px; overflow: auto; }
+.distIssues .distList thead th { position: sticky; top: 0; z-index: 1; background: #fff; }
 .distList { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .distList th, .distList td { padding: 8px 10px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); }
 .distList thead th { background: #f8f9fc; color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }

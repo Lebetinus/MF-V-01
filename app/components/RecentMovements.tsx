@@ -100,7 +100,7 @@ export function RecentMovements({
       if (kind && x.kind !== kind) return false;
       if (currency && x.currency !== currency) return false;
       if (needle) {
-        const hay = [x.source, x.person, x.detail, x.note, x.cashAccount, x.project, ...(x.tags ?? [])]
+        const hay = [x.source, x.person, x.alias ?? "", x.detail, x.note, x.cashAccount, x.project, ...(x.tags ?? [])]
           .join(" ")
           .toLocaleLowerCase("tr");
         if (!hay.includes(needle)) return false;

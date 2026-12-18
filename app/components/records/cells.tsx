@@ -98,6 +98,8 @@ export function columnLabel(id: ColumnId, language: Language): string {
       return tx(language, "Mesajlar", "Messages", "Peyam");
     case "person":
       return tx(language, "Kişi", "Person", "Kes");
+    case "alias":
+      return tx(language, "Rumuz", "Alias", "Leqeb");
     case "amount":
       return tx(language, "Miktar", "Amount", "Meblağ");
     case "location":
@@ -223,6 +225,8 @@ export function renderCell(
       );
     case "person":
       return <PersonChip name={x.person}>{localizeData(x.person, language)}</PersonChip>;
+    case "alias":
+      return x.alias ? <PersonChip name={x.alias}>{localizeData(x.alias, language)}</PersonChip> : null;
     case "amount":
       {
         // USD dışı tutarın üzerine gelince, o günün kuruyla USD karşılığı açılır kutuda görünür.

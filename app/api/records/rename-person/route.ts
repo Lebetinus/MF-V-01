@@ -10,15 +10,15 @@ import { logActivity } from "../../_lib/activity";
 import type { Kind } from "../../_lib/types";
 import { normalizeParty, partyKey } from "../../../lib/debts";
 
-// Kişi ya da Birim Adı'nı toplu değiştirir (Kasa-Gelir-Gider Detayları → Dağıtım → "Kişi/Birim adını değiştir"): `field`
-// alanı (person: Kişi, project: Birim Adı) `from` olan (büyük/küçük harf ve boşluk farkı gözetilmez) tüm gelir ve gider
+// Kişi ya da Rumuz'u toplu değiştirir (Kasa-Gelir-Gider Detayları → Dağıtım → "Kişi adını / Rumuzu değiştir"): `field`
+// alanı (person: Kişi, alias: Rumuz, project: Birim Adı) `from` olan (büyük/küçük harf ve boşluk farkı gözetilmez) tüm gelir ve gider
 // kayıtlarında o alan `to` olur. Tek kayıt düzenlemesiyle
 // aynı kurallar geçerlidir: kullanıcı yalnız izinli olduğu türdeki ve düzenleyebildiği kasalardaki kayıtları değiştirir,
 // değişen her kaydın eski hali Arşiv'e "Düzenlendi" olarak düşer. dryRun: değiştirmeden kaç kaydın değişeceğini söyler.
 const bodySchema = z.object({
   from: z.string().trim().min(1).max(200),
   to: z.string().trim().min(1).max(200),
-  field: z.enum(["person", "project"]).optional().default("person"),
+  field: z.enum(["person", "alias", "project"]).optional().default("person"),
   dryRun: z.boolean().optional().default(true),
 });
 
@@ -61,7 +61,7 @@ export const POST = withErrorHandling(async (request: Request) => {
   await logActivity(user, {
     category: "records",
     action: "rename-person",
-    summary: `${field === "project" ? "Birim adı" : "Kişi adı"} toplu değiştirildi: "${from}" → "${to}" (${allowed.length} kayıt${kasas.length ? `; ${kasas.join(", ")}` : ""})`,
+    summary: `${field === "alias" ? "Rumuz" : field === "project" ? "Birim adı" : "Kişi adı"} toplu değiştirildi: "${from}" → "${to}" (${allowed.length} kayıt${kasas.length ? `; ${kasas.join(", ")}` : ""})`,
     meta: { field, from, to, ids: allowed.map((r) => r.id) },
   });
   return json({ count: allowed.length, skipped, kasas, dryRun: false });

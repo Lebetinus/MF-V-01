@@ -88,27 +88,27 @@ test("distribution: spellings that differ only in punctuation are flagged as sim
   assert.equal(similar.has("KM"), false);
 });
 
-test("distribution: columns can come from the Unit Name (project) field instead of Person", () => {
+test("distribution: columns can come from the Alias (Rumuz) field instead of Person", () => {
   const records = [
     rec("income", "GENEL-KASA", 1000),
-    rec("expense", "GENEL-KASA", 300, "USD", "ALAN", { project: "Proje Garis" }),
-    rec("expense", "GENEL-KASA", 200, "USD", "KM", { project: " proje  garis " }),
-    rec("expense", "GENEL-KASA", 100, "EUR", "KM", { project: "Saha" }),
+    rec("expense", "GENEL-KASA", 300, "USD", "Alan Mehmet", { alias: "ALN" }),
+    rec("expense", "GENEL-KASA", 200, "USD", "Alan M.", { alias: " aln " }),
+    rec("expense", "GENEL-KASA", 100, "EUR", "KM", { alias: "KM" }),
     rec("expense", "GENEL-KASA", 50, "USD", "ALAN"),
   ];
-  const byUnit = computeDistribution(records, ["GENEL-KASA"], () => true, "project");
-  assert.deepEqual(byUnit.persons.map((p) => p.name), ["Proje Garis", "Saha", ""], "same unit in any letter case is one column; no unit is last");
-  const [row] = byUnit.rows;
-  assert.deepEqual(row.byPerson[byUnit.persons[0].key], { USD: 500 });
+  const byAlias = computeDistribution(records, ["GENEL-KASA"], () => true, "alias");
+  assert.deepEqual(byAlias.persons.map((p) => p.name), ["ALN", "KM", ""], "same alias in any letter case is one column; no alias is last");
+  const [row] = byAlias.rows;
+  assert.deepEqual(row.byPerson[byAlias.persons[0].key], { USD: 500 });
   assert.deepEqual(row.byPerson[""], { USD: 50 });
   assert.deepEqual(row.remaining, { USD: 450, EUR: -100 }, "totals do not depend on the choice");
   const byPerson = computeDistribution(records, ["GENEL-KASA"]);
-  assert.deepEqual(byPerson.persons.map((p) => p.name).sort(), ["ALAN", "KM"]);
+  assert.equal(byPerson.persons.length, 4, "by person the different spellings stay apart");
   assert.deepEqual(byPerson.rows[0].remaining, row.remaining);
 });
 
-test("distribution: only an empty Unit Name is flagged; long or combined unit names are fine", () => {
-  assert.equal(fieldIssue("", "project"), "empty");
-  assert.equal(fieldIssue("Proje Garis / Saha Futbol Sahası Yapımı", "project"), null);
-  assert.equal(fieldIssue("HSN+ALAN", "person"), "combined");
+test("distribution: an alias is checked like a person name", () => {
+  assert.equal(fieldIssue("", "alias"), "empty");
+  assert.equal(fieldIssue("HSN+ALAN", "alias"), "combined");
+  assert.equal(fieldIssue("UB", "alias"), null);
 });

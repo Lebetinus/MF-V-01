@@ -273,18 +273,46 @@ test("records: a person can be renamed in all records at once", async () => {
   const again = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { from, to, dryRun: false } });
   assert.equal(again.json.count, 0, "nothing left to rename");
 
-  // The Unit Name (project) field is renamed the same way and leaves Person alone.
-  const unit = await call("PUT", `/api/records/${ids[0]}`, { cookie: adminCookie, body: { project: `${RUN_TAG}_birim` } });
-  assert.equal(unit.status, 200);
-  const unitRename = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { field: "project", from: `${RUN_TAG}_BİRİM`, to: `${RUN_TAG}_Birim2`, dryRun: false } });
-  assert.equal(unitRename.status, 200);
-  assert.equal(unitRename.json.count, 1);
+  // The Alias (Rumuz) field is renamed the same way and leaves Person alone.
+  const alias = await call("PUT", `/api/records/${ids[0]}`, { cookie: adminCookie, body: { alias: `${RUN_TAG}_rmz` } });
+  assert.equal(alias.status, 200);
+  const aliasRename = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { field: "alias", from: `${RUN_TAG}_RMZ`, to: `${RUN_TAG}_Rmz2`, dryRun: false } });
+  assert.equal(aliasRename.status, 200);
+  assert.equal(aliasRename.json.count, 1);
   const after = await call("GET", "/api/records?kind=expense", { cookie: adminCookie });
   const changed = after.json.records.find((r) => r.id === ids[0]);
-  assert.equal(changed.project, `${RUN_TAG}_Birim2`);
+  assert.equal(changed.alias, `${RUN_TAG}_Rmz2`);
   assert.equal(changed.person, to);
   const badField = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { field: "source", from: "a", to: "b" } });
   assert.equal(badField.status, 400);
+});
+
+test("records: the alias (Rumuz) is saved, listed, kept by partial edits and changed on request", async () => {
+  const created = await call("POST", "/api/records", {
+    cookie: adminCookie,
+    body: { kind: "expense", date: "2026-02-03", source: `${RUN_TAG}_alias`, person: "Alan Mehmet", alias: "ALN", amount: 5, currency: "USD", cashAccount: `${RUN_TAG}_kasa` },
+  });
+  assert.equal(created.status, 201);
+  const rec = created.json.record;
+  createdRecordIds.push(rec.id);
+  assert.equal(rec.alias, "ALN");
+  const noAlias = await call("POST", "/api/records", {
+    cookie: adminCookie,
+    body: { kind: "expense", date: "2026-02-03", source: `${RUN_TAG}_aliasNone`, amount: 1, currency: "USD", cashAccount: `${RUN_TAG}_kasa` },
+  });
+  assert.equal(noAlias.status, 201);
+  createdRecordIds.push(noAlias.json.record.id);
+  assert.equal(noAlias.json.record.alias, "", "older clients without an alias still save");
+
+  const note = await call("PUT", `/api/records/${rec.id}`, { cookie: adminCookie, body: { note: "x" } });
+  assert.equal(note.json.record.alias, "ALN", "a partial edit keeps the alias");
+  const change = await call("PUT", `/api/records/${rec.id}`, { cookie: adminCookie, body: { alias: "AM" } });
+  assert.equal(change.json.record.alias, "AM");
+  assert.equal(change.json.record.person, "Alan Mehmet");
+  const listed = (await call("GET", "/api/records", { cookie: adminCookie })).json.records.find((r) => r.id === rec.id);
+  assert.equal(listed.alias, "AM");
+  const tooLong = await call("PUT", `/api/records/${rec.id}`, { cookie: adminCookie, body: { alias: "x".repeat(201) } });
+  assert.equal(tooLong.status, 400);
 });
 
 test("records: invalid kind and negative amount are rejected", async () => {

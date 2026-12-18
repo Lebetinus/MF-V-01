@@ -267,7 +267,7 @@ export function Records({
       (!filterFrom || x.date >= filterFrom) &&
       (!filterTo || x.date <= filterTo) &&
       (!filterSource || x.source === filterSource) &&
-      (!filterPerson || x.person.toLowerCase().includes(filterPerson.toLowerCase())) &&
+      (!filterPerson || `${x.person} ${x.alias ?? ""}`.toLowerCase().includes(filterPerson.toLowerCase())) &&
       (!filterProject || x.project.toLowerCase().includes(filterProject.toLowerCase())) &&
       (!filterTag || x.tags.some((t) => t.toLowerCase().includes(filterTag.toLowerCase()))) &&
       JSON.stringify(x).toLowerCase().includes(search.toLowerCase()),
