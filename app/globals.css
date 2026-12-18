@@ -5350,7 +5350,10 @@ td.amount > data:not(:only-child) > .mny { display: inline-flex; width: auto; }
 .distribution { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .distribution > * { min-width: 0; }
 .distHead { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; }
-.distHead p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.distMode { flex: none; display: inline-flex; padding: 3px; border-radius: 10px; background: #eef2f7; gap: 2px; }
+.distHead .distMode button { border: 0; background: transparent; padding: 7px 14px; border-radius: 8px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.distHead .distMode button.active { background: #12243c; color: #fff; box-shadow: 0 1px 3px rgba(18, 36, 60, .25); }
+.distHead p { flex: 1; margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 .distHead button { flex: none; }
 .distTable { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
 /* Genel .lpTable / .adTable kuralları (sütun genişlikleri, hizalar) bu tabloya uygulanmaz. */

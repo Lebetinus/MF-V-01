@@ -10,13 +10,15 @@ import { logActivity } from "../../_lib/activity";
 import type { Kind } from "../../_lib/types";
 import { normalizeParty, partyKey } from "../../../lib/debts";
 
-// Kişi adını toplu değiştirir (Kasa-Gelir-Gider Detayları → Dağıtım → "Kişi adını değiştir"): Kişi alanı `from` olan
-// (büyük/küçük harf ve boşluk farkı gözetilmez) tüm gelir ve gider kayıtlarında Kişi `to` olur. Tek kayıt düzenlemesiyle
+// Kişi ya da Birim Adı'nı toplu değiştirir (Kasa-Gelir-Gider Detayları → Dağıtım → "Kişi/Birim adını değiştir"): `field`
+// alanı (person: Kişi, project: Birim Adı) `from` olan (büyük/küçük harf ve boşluk farkı gözetilmez) tüm gelir ve gider
+// kayıtlarında o alan `to` olur. Tek kayıt düzenlemesiyle
 // aynı kurallar geçerlidir: kullanıcı yalnız izinli olduğu türdeki ve düzenleyebildiği kasalardaki kayıtları değiştirir,
 // değişen her kaydın eski hali Arşiv'e "Düzenlendi" olarak düşer. dryRun: değiştirmeden kaç kaydın değişeceğini söyler.
 const bodySchema = z.object({
   from: z.string().trim().min(1).max(200),
   to: z.string().trim().min(1).max(200),
+  field: z.enum(["person", "project"]).optional().default("person"),
   dryRun: z.boolean().optional().default(true),
 });
 
@@ -29,9 +31,11 @@ export const POST = withErrorHandling(async (request: Request) => {
   const to = normalizeParty(parsed.data.to);
   if (from === to) return json({ error: "Eski ve yeni ad aynı" }, { status: 400 });
 
+  const field = parsed.data.field;
+  const column = records[field];
   const user = session.user;
   const db = getDb();
-  const candidates = (await db.select().from(records).where(ne(records.person, ""))).filter((r) => partyKey(r.person) === partyKey(from) && r.person !== to);
+  const candidates = (await db.select().from(records).where(ne(column, ""))).filter((r) => partyKey(r[field] ?? "") === partyKey(from) && r[field] !== to);
 
   const writable = new Map<number, boolean>();
   const allowed: typeof candidates = [];
@@ -51,14 +55,14 @@ export const POST = withErrorHandling(async (request: Request) => {
   const now = new Date();
   await db.transaction(async (tx) => {
     const ids = allowed.map((r) => r.id);
-    await tx.update(records).set({ person: to, updatedAt: now }).where(and(inArray(records.id, ids), ne(records.person, to)));
+    await tx.update(records).set({ [field]: to, updatedAt: now }).where(and(inArray(records.id, ids), ne(column, to)));
     await tx.insert(archive).values(allowed.map((old) => ({ action: "Düzenlendi", userName: user.name, oldRecord: old })));
   });
   await logActivity(user, {
     category: "records",
     action: "rename-person",
-    summary: `Kişi adı toplu değiştirildi: "${from}" → "${to}" (${allowed.length} kayıt${kasas.length ? `; ${kasas.join(", ")}` : ""})`,
-    meta: { from, to, ids: allowed.map((r) => r.id) },
+    summary: `${field === "project" ? "Birim adı" : "Kişi adı"} toplu değiştirildi: "${from}" → "${to}" (${allowed.length} kayıt${kasas.length ? `; ${kasas.join(", ")}` : ""})`,
+    meta: { field, from, to, ids: allowed.map((r) => r.id) },
   });
   return json({ count: allowed.length, skipped, kasas, dryRun: false });
 });

@@ -272,6 +272,19 @@ test("records: a person can be renamed in all records at once", async () => {
 
   const again = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { from, to, dryRun: false } });
   assert.equal(again.json.count, 0, "nothing left to rename");
+
+  // The Unit Name (project) field is renamed the same way and leaves Person alone.
+  const unit = await call("PUT", `/api/records/${ids[0]}`, { cookie: adminCookie, body: { project: `${RUN_TAG}_birim` } });
+  assert.equal(unit.status, 200);
+  const unitRename = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { field: "project", from: `${RUN_TAG}_BİRİM`, to: `${RUN_TAG}_Birim2`, dryRun: false } });
+  assert.equal(unitRename.status, 200);
+  assert.equal(unitRename.json.count, 1);
+  const after = await call("GET", "/api/records?kind=expense", { cookie: adminCookie });
+  const changed = after.json.records.find((r) => r.id === ids[0]);
+  assert.equal(changed.project, `${RUN_TAG}_Birim2`);
+  assert.equal(changed.person, to);
+  const badField = await call("POST", "/api/records/rename-person", { cookie: adminCookie, body: { field: "source", from: "a", to: "b" } });
+  assert.equal(badField.status, 400);
 });
 
 test("records: invalid kind and negative amount are rejected", async () => {
