@@ -39,9 +39,11 @@ async function waitListening(target, seconds) {
   return false;
 }
 
-// Windows: sunucu, Windows'un yönetim servisi (WMI) üzerinden ayrı bir program olarak açılır. Doğrudan açılırsa onu
-// başlatan programın (Claude uygulaması, terminal, geliştirme sunucusu) "iş nesnesine" (job object) girer ve o
-// program kapanınca ya da güncellenince veritabanı da kayıt bırakmadan kapatılır. Başlatma isteği iletilemezse false.
+// Windows'ta sunucu, onu başlatan programdan (Claude uygulaması, terminal, geliştirme sunucusu) bağımsız ve görünmez
+// açılmalı. Doğrudan açılırsa o programın "iş nesnesine" (job object) girer ve program kapanınca veritabanı da kapanır;
+// bu yüzden Windows'un yönetim servisi (WMI) üzerinden açılır. Penceresi gizli (ShowWindow 0) açılır: Windows 11'de
+// konsol programları Windows Terminal'de görünür ve o pencereyi kapatmak veritabanını da kapatır.
+// Başlatma isteği iletilemezse false.
 function startDetachedWindows(pgCtl, args) {
   const quote = (a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
   const result = spawnSync(
@@ -50,7 +52,9 @@ function startDetachedWindows(pgCtl, args) {
       "-NoProfile",
       "-NonInteractive",
       "-Command",
-      "$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $env:MFV_PG_CMD }; exit [int]$r.ReturnValue",
+      "$s = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }; " +
+        "$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $env:MFV_PG_CMD; ProcessStartupInformation = $s }; " +
+        "exit [int]$r.ReturnValue",
     ],
     { stdio: "ignore", windowsHide: true, timeout: 30_000, env: { ...process.env, MFV_PG_CMD: [pgCtl, ...args].map(quote).join(" ") } },
   );
