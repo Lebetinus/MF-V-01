@@ -39,9 +39,22 @@ async function waitListening(target, seconds) {
   return false;
 }
 
-// Windows: sunucu, Windows'un yönetim servisi (WMI) üzerinden ayrı bir program olarak açılır. Doğrudan açılırsa onu
-// başlatan programın (Claude uygulaması, terminal, geliştirme sunucusu) "iş nesnesine" (job object) girer ve o
-// program kapanınca ya da güncellenince veritabanı da kayıt bırakmadan kapatılır. Başlatma isteği iletilemezse false.
+// Windows'ta sunucu, onu başlatan programdan (Claude uygulaması, terminal, geliştirme sunucusu) bağımsız açılmalı:
+// doğrudan açılırsa o programın "iş nesnesine" (job object) girer, program kapanınca ya da güncellenince veritabanı
+// da kayıt bırakmadan kapatılır. Öncelik, oturum açılışında da kullanılan Başlangıç kısayolu: Windows Gezgini onu
+// kendi programı olarak açar (bu yolla açılan sunucu günlerce sorunsuz çalıştı). Kısayol yoksa WMI denenir;
+// WMI ile açılan sunucu bir kez birkaç dakika sonra Ctrl+C sinyaliyle kapandı, bu yüzden yalnız yedek yoldur.
+const STARTUP_SHORTCUT = join(
+  process.env.APPDATA ?? join(homedir(), "AppData", "Roaming"),
+  "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "MF-V-01 PostgreSQL.lnk",
+);
+function startViaExplorer() {
+  if (!existsSync(STARTUP_SHORTCUT)) return false;
+  // explorer.exe işi açık Gezgin'e devredip hemen çıkar; çıkış kodu başarıyı göstermez, sonucu bağlantı denemesi söyler.
+  spawnSync("explorer.exe", [STARTUP_SHORTCUT], { stdio: "ignore", windowsHide: true, timeout: 15_000 });
+  return true;
+}
+// Başlatma isteği iletilemezse false.
 function startDetachedWindows(pgCtl, args) {
   const quote = (a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
   const result = spawnSync(
@@ -65,7 +78,8 @@ if (target && existsSync(pgCtl) && !(await isListening(target))) {
   console.log("[veritabanı] Yerel PostgreSQL kapalı, başlatılıyor…");
   const log = join(pgDir, "postgres.log");
   const args = ["-D", join(pgDir, "data"), "-l", log, "-o", `-p ${target.port}`, "start"];
-  if (process.platform !== "win32" || !startDetachedWindows(pgCtl, args)) {
+  const viaShortcut = process.platform === "win32" && startViaExplorer() && (await waitListening(target, 30));
+  if (!viaShortcut && (process.platform !== "win32" || !startDetachedWindows(pgCtl, args))) {
     // stdio "ignore": Windows'ta sunucu açık kalan çıktı kanallarını devralır ve komut hiç bitmez.
     spawnSync(pgCtl, [...args.slice(0, -1), "-w", "-t", "60", "start"], { stdio: "ignore", windowsHide: true, timeout: 70_000 });
   }
