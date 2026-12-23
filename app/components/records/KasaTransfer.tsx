@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { tx, localizeData } from "../../lib/i18n";
-import { date } from "../../lib/finance";
+import { date, todayKey } from "../../lib/finance";
 import type { CashAccountSummary, CashTransfer, Language, UserAccount } from "../../lib/types";
 import { notify } from "../../lib/notify";
 import { AmountInput, Money } from "../Money";
@@ -43,7 +43,7 @@ export function KasaTransferSection({
   const [newKasaName, setNewKasaName] = useState("");
   const [recipientPerson, setRecipientPerson] = useState("");
   const [recipientUserId, setRecipientUserId] = useState("");
-  const [tDate, setTDate] = useState(new Date().toISOString().slice(0, 10));
+  const [tDate, setTDate] = useState(todayKey());
   const [tAmount, setTAmount] = useState(0);
   const [tCurrency, setTCurrency] = useState("USD");
   const [tDetail, setTDetail] = useState("");

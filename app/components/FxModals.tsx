@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { combineByCurrency, date, money, type ExchangeRates } from "../lib/finance";
+import { combineByCurrency, date, money, type ExchangeRates, todayKey } from "../lib/finance";
 import { FX_CURRENCIES, fxConvert, fxRateLabel, fxRateUnits, suggestedRate } from "../lib/fx";
 import { localizeData, tx } from "../lib/i18n";
 import { notify } from "../lib/notify";
 import type { Language, RecordItem } from "../lib/types";
 import { AmountInput, Money } from "./Money";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayKey();
 
 function useEscape(onClose: () => void) {
   useEffect(() => {

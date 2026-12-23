@@ -8,6 +8,7 @@ import { openRecordAttachment } from "../../lib/attachments";
 import { notify } from "../../lib/notify";
 import type { Language, RecordAttachment, RecordItem } from "../../lib/types";
 import { Money } from "../Money";
+import { detailRowCount } from "./detailTable";
 
 // Gelir/Gider görünüm kartı: kaydın içeriği düzenleme açılmadan sağ üstte küçük bir kartta okunur.
 export function RecordViewPanel({ language, record: x, canEdit, inline, onClose, onEdit, onMessages, onOpenTable }: { inline?: boolean; language: Language; record: RecordItem; canEdit: boolean; onClose: () => void; onEdit: () => void; onMessages: () => void; onOpenTable: () => void }) {
@@ -25,7 +26,7 @@ export function RecordViewPanel({ language, record: x, canEdit, inline, onClose,
     }
   }
   const kindLabel = x.kind === "income" ? tx(language, "Gelir", "Income", "Dahat") : tx(language, "Gider", "Expense", "Mesref");
-  const tableRows = (x.detailTable?.length ?? 0) > 1 ? x.detailTable!.length - 1 : 0;
+  const tableRows = detailRowCount(x.detailTable);
   const rows: [string, string][] = [
     [tx(language, "Kasa", "Cash account", "Qase"), x.cashAccount],
     [tx(language, "Kişi", "Person", "Kes"), x.person],
@@ -61,10 +62,10 @@ export function RecordViewPanel({ language, record: x, canEdit, inline, onClose,
             <b>{tx(language, "Belgeler", "Documents", "Belge")}</b>
             <div className="noteAttachments">
               {(x.attachments ?? []).map((doc, i) => (
-                <button type="button" key={`${doc.name}-${i}`} className="noteAttachmentChip" onClick={() => void downloadDoc(doc, i)} title={doc.name}>{doc.role === "detail" ? "▦" : "📎"} <span>{doc.role === "detail" ? `${tx(language, "Gider detayı", "Expense details", "Hûrguliyên mesrefê")}: ` : ""}{doc.name}</span></button>
+                <button type="button" key={`${doc.name}-${i}`} className="noteAttachmentChip" onClick={() => void downloadDoc(doc, i)} title={doc.name}>📎 <span>{doc.name}</span></button>
               ))}
               {tableRows > 0 && (
-                <button type="button" className="noteAttachmentChip" onClick={onOpenTable}>▦ <span>{tx(language, "Gider detayı", "Expense details", "Hûrguliyên mesrefê")} ({tableRows})</span></button>
+                <button type="button" className="noteAttachmentChip" onClick={onOpenTable}>▦ <span>{tx(language, "Detay tablosu", "Detail table", "Tabloya hûrguliyan")} ({tableRows})</span></button>
               )}
             </div>
           </div>

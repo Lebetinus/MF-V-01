@@ -8,6 +8,7 @@ import { TableTools } from "../TableTools";
 import { tx, localizeData } from "../../lib/i18n";
 import { date, money, toUsd, type ExchangeRates } from "../../lib/finance";
 import type { CashAccountSummary, CashTransfer, KasaSection, Language, RecordItem, RecordsView } from "../../lib/types";
+import { detailRowCount } from "./detailTable";
 import { DocCell } from "./documents";
 import { formatRate, fxRateLabel } from "../../lib/fx";
 import { DEFAULT_COLUMN_WIDTHS, type ColumnId } from "./useColumnLayout";
@@ -198,7 +199,7 @@ export function renderCell(
     }
     case "documents": {
       const docs = x.attachments ?? [];
-      const tableRows = (x.detailTable?.length ?? 0) > 1 ? x.detailTable!.length - 1 : 0;
+      const tableRows = detailRowCount(x.detailTable);
       if (!docs.length && !tableRows) return <span className="docEmpty">—</span>;
       return (
         <DocCell

@@ -5,7 +5,7 @@ import { TableTools } from "./TableTools";
 import { MoneyStack } from "./MoneyStack";
 import { Money } from "./Money";
 import { localizeData, tx } from "../lib/i18n";
-import { date, excelMoneyFormat, orderedMoney } from "../lib/finance";
+import { date, excelMoneyFormat, orderedMoney, todayKey } from "../lib/finance";
 import { isStatExcluded } from "../lib/debts";
 import { computeDistribution, fieldIssue, fieldValue, mergeBy, NO_PERSON, personKeyOf, similarPersons, type ByCurrency, type DistributionField, type PersonIssue } from "../lib/distribution";
 import { downloadWorkbook, newWorkbook } from "../lib/excel";
@@ -267,7 +267,7 @@ export function DistributionTable({
       }
       put(tx(language, "Genel toplam", "Grand total", "Giştiya giştî"), grand, "total");
       sheet.columns = heads.map((_, i) => ({ width: i === 0 ? 28 : i === 1 ? 10 : 17 }));
-      await downloadWorkbook(workbook, `${T.file}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      await downloadWorkbook(workbook, `${T.file}-${todayKey()}.xlsx`);
     } catch {
       notify(tx(language, "Excel dosyası oluşturulamadı.", "Could not create the Excel file.", "Pelê Excel nehat çêkirin."));
     }

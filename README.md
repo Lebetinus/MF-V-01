@@ -69,6 +69,9 @@ npm run dev
 ```
 
 Geliştirme sunucusu yalnız bu bilgisayardan erişilebilir (`localhost`).
+`npm run dev` önce yerel PostgreSQL'i kontrol eder, kapalıysa başlatır
+(`scripts/ensure-local-db.mjs`; klasör `~/pgsql`, farklıysa `.env.local` içinde
+`LOCAL_PG_DIR`). Canlı ortamda çalışmaz.
 Claude Code tarayıcı paneli `.claude/launch.json` ile 5190 portunu kullanır.
 
 ## Dağıtım (Coolify)

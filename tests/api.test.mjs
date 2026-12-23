@@ -544,6 +544,30 @@ test("attachments: an expense-detail file keeps its role through create, list an
   assert.equal(file.json.attachment.data, xlsx, "the detail file comes back byte for byte");
 });
 
+test("records: a table pasted from Excel is saved next to files, for income and expense, and can be removed", async () => {
+  const table = [["Kalem", "Tutar"], ["Yakıt", "1.200,50"], ["Çay \"demlik\"", "85"]];
+  const pdf = `data:application/pdf;base64,${Buffer.from("%PDF-1.4 with table").toString("base64")}`;
+  for (const kind of ["income", "expense"]) {
+    const created = await call("POST", "/api/records", {
+      cookie: adminCookie,
+      body: { kind, date: "2026-02-02", source: `${RUN_TAG}_table_${kind}`, amount: 5, currency: "USD", cashAccount: `${RUN_TAG}_kasa`, detailTable: table, attachments: [{ name: "rapor.pdf", data: pdf }] },
+    });
+    assert.equal(created.status, 201);
+    const id = created.json.record.id;
+    createdRecordIds.push(id);
+    const read = async () => (await call("GET", "/api/records", { cookie: adminCookie })).json.records.find((r) => r.id === id);
+    const listed = await read();
+    assert.deepEqual(listed.detailTable, table);
+    assert.deepEqual(listed.attachments.map((x) => x.name), ["rapor.pdf"]);
+    assert.equal((await call("PUT", `/api/records/${id}`, { cookie: adminCookie, body: { note: "x" } })).status, 200);
+    assert.deepEqual((await read()).detailTable, table, "an unrelated edit keeps the table");
+    assert.equal((await call("PUT", `/api/records/${id}`, { cookie: adminCookie, body: { detailTable: [] } })).status, 200);
+    const after = await read();
+    assert.deepEqual(after.detailTable, []);
+    assert.equal(after.attachments.length, 1, "removing the table keeps the file");
+  }
+});
+
 test("attachments: lists carry only names and sizes; contents load per file and survive an edit by ref", async () => {
   const pdf = `data:application/pdf;base64,${Buffer.from("%PDF-1.4 api test").toString("base64")}`;
   const pdf2 = `data:application/pdf;base64,${Buffer.from("%PDF-1.4 second").toString("base64")}`;

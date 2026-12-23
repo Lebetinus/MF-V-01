@@ -8,6 +8,7 @@ import { date, moneyParts } from "../../lib/finance";
 import { localizeData, tx } from "../../lib/i18n";
 import type { CashTransfer, Language, RecordItem } from "../../lib/types";
 import type { ColumnId } from "./useColumnLayout";
+import { detailRowCount } from "./detailTable";
 import { shortDocName } from "./documents";
 
 // [en dar, en geniş] (px, hücre dolgusu dahil).
@@ -101,7 +102,7 @@ export function autoColumnWidths(cols: ColumnId[], rows: RecordItem[], ctx: Auto
         );
       case "documents": {
         const docs = x.attachments ?? [];
-        const tableRows = (x.detailTable?.length ?? 0) > 1 ? x.detailTable!.length - 1 : 0;
+        const tableRows = detailRowCount(x.detailTable);
         if (!docs.length && !tableRows) return textWidth("—", `400 ${fs}px`);
         const parts: number[] = [];
         if (docs.length) parts.push(textWidth(`📎 ${shortDocName(docs[0].name)}${docs.length > 1 ? ` +${docs.length - 1}` : ""}`, "600 11px") + 22);

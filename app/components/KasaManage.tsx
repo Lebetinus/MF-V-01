@@ -1,5 +1,6 @@
 "use client";
 
+import { todayKey } from "../lib/finance";
 import { useState } from "react";
 import type { CashAccountSummary, KasaSection, Language } from "../lib/types";
 import { tx } from "../lib/i18n";
@@ -149,7 +150,7 @@ export function NewKasaModal({
   const [wsKey, setWsKey] = useState(() => (initialWorkspaceKey && options.some((o) => o.key === initialWorkspaceKey) ? initialWorkspaceKey : options[0]?.key ?? NO_WORKSPACE));
   const [amount, setAmount] = useState(0);
   const [currency, setCurrency] = useState("USD");
-  const [openingDate, setOpeningDate] = useState(new Date().toISOString().slice(0, 10));
+  const [openingDate, setOpeningDate] = useState(todayKey());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sectionOpen, setSectionOpen] = useState(false);

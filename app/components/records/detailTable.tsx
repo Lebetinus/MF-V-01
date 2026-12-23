@@ -58,6 +58,19 @@ export function parseClipboardTable(text: string): string[][] {
     .filter((r) => r.length > 0);
 }
 
+// Sondaki boş satır ve sütunları atar; tümü boşsa tablo yok sayılır.
+export function trimDetailTable(table: string[][]): string[][] {
+  const filled = (v: string | undefined) => (v ?? "").trim() !== "";
+  const rows = table.findLastIndex((r) => r.some(filled)) + 1;
+  const cols = Math.max(0, ...table.map((r) => r.findLastIndex(filled) + 1));
+  return table.slice(0, rows).map((r) => r.slice(0, cols));
+}
+// Listelerde gösterilen satır sayısı: ilk satır başlıktır; tek satırlık tablo 1 sayılır (yoksa hiç görünmezdi).
+export function detailRowCount(table: string[][] | undefined): number {
+  const rows = trimDetailTable(table ?? []).length;
+  return rows > 1 ? rows - 1 : rows;
+}
+
 // Bir gider kaydının yapıştırılmış detay tablosunu salt-okunur, geniş bir
 // pencerede gösterir. Seçenekler: Excel'e aktar, panoya kopyala (tekrar
 // Excel/Sheets'e yapıştırılabilir), kapat.
@@ -143,6 +156,7 @@ export function AutoSizeTextarea({
   return (
     <textarea
       ref={ref}
+      rows={1}
       value={value}
       style={align ? { textAlign: align } : undefined}
       maxLength={DETAIL_MAX_CELL}
@@ -593,7 +607,7 @@ export function DetailTableModal({ language, record, onClose }: { language: Lang
         </div>
         <div className="detailViewActions">
           <span>
-            {Math.max(0, table.length - 1)} {tx(language, "satır", "rows", "rêz")} · {columnCount} {tx(language, "sütun", "columns", "stûn")}
+            {detailRowCount(table)} {tx(language, "satır", "rows", "rêz")} · {columnCount} {tx(language, "sütun", "columns", "stûn")}
           </span>
           <button type="button" className="light compact" onClick={copyToClipboard}>
             {copied ? `✓ ${tx(language, "Kopyalandı", "Copied", "Hat kopîkirin")}` : `⧉ ${tx(language, "Panoya Kopyala", "Copy", "Kopî bike")}`}

@@ -1,5 +1,6 @@
 "use client";
 
+import { todayKey } from "../lib/finance";
 import { useEffect, useState, type ReactNode } from "react";
 import { Title, ConfirmModal, DeleteConfirmModal } from "./shared";
 import { parentWorkspaceOptions } from "./KasaManage";
@@ -221,7 +222,7 @@ export function Settings({
     }
     const name =
       /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "")?.[1] ??
-      `mfv01-yedek-${new Date().toISOString().slice(0, 10)}.json.gz`;
+      `mfv01-yedek-${todayKey()}.json.gz`;
     // X-Backup-Size: proxy yanıtı yeniden sıkıştırıp Content-Length'i kaldırsa da toplam boyut bilinir.
     const total = Number(response.headers.get("x-backup-size") || response.headers.get("content-length")) || 0;
     const downloading = step + tx(language, "Yedek indiriliyor…", "Downloading the backup…", "Tomar tê daxistin…");

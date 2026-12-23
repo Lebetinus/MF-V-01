@@ -25,7 +25,7 @@ export type Page =
 // Liste yanıtlarında (bootstrap, /api/records, arşiv) ekin içeriği gönderilmez: `data` boş gelir, `size` bayt
 // boyutunu, `ref` kayıttaki sırasını verir; içerik açılınca GET /api/records/:id/attachments/:ref ile indirilir.
 // Düzenlemede değişmeyen ek `{ name, ref }` olarak geri gönderilir, sunucu içeriği kayıttaki ekten alır.
-// role "detail": gider detay dosyası (Excel ya da başka bir dosya); yoksa sıradan belge.
+// role "detail": eskiden ayrı "Gider Detayları" alanından eklenmiş dosya; artık öteki belgelerle aynı gösterilir.
 export type RecordAttachment = { name: string; data: string; size?: number; ref?: number; role?: "detail" };
 export type RecordItem = {
   id: number;

@@ -5,7 +5,7 @@ import { MoneyStack } from "./MoneyStack";
 import { useMemo, useState } from "react";
 import { PersonChip } from "./shared";
 import { localizeData, tx } from "../lib/i18n";
-import { combineByCurrency, date, money, moneyBreakdown, toUsd } from "../lib/finance";
+import { combineByCurrency, date, money, moneyBreakdown, toUsd, todayKey } from "../lib/finance";
 import { isStatExcluded } from "../lib/debts";
 import { makeIsTransferLeg } from "../lib/transfers";
 import type { CashTransfer, Language, Page, RecordItem } from "../lib/types";
@@ -19,7 +19,7 @@ const shiftMonth = (key: string, delta: number) => {
   const d = new Date(y, (m || 1) - 1 + delta, 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
-const nowKey = () => new Date().toISOString().slice(0, 7);
+const nowKey = () => todayKey().slice(0, 7);
 
 type Group = { key: string; usd: number; by: Record<string, number>; n: number };
 function group(rows: RecordItem[], keyFn: (x: RecordItem) => string, usd: (x: RecordItem) => number): Group[] {

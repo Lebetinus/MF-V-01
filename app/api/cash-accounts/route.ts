@@ -1,3 +1,4 @@
+import { BUSINESS_TIME_ZONE, todayKey } from "../../lib/finance";
 import { eq } from "drizzle-orm";
 import { getDb } from "../../../db";
 import { cashAccountAccess, cashAccounts, records, users } from "../../../db/schema";
@@ -134,7 +135,7 @@ export const POST = withErrorHandling(async (request: Request) => {
             .insert(records)
             .values({
               kind: "income",
-              date: payload.date ?? new Date().toISOString().slice(0, 10),
+              date: payload.date ?? todayKey(new Date(), BUSINESS_TIME_ZONE),
               source: "Açılış bakiyesi",
               amount: payload.openingAmount,
               currency: payload.currency,

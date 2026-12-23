@@ -1,3 +1,4 @@
+import { BUSINESS_TIME_ZONE, todayKey } from "../../../lib/finance";
 import { getDb } from "../../../../db";
 import { records } from "../../../../db/schema";
 import { requireSession } from "../../_lib/auth";
@@ -52,7 +53,7 @@ export const POST = withErrorHandling(async (request: Request) => {
 
     const rowsToInsert = items.map((item) => ({
       kind: item.kind,
-      date: item.date || new Date().toISOString().slice(0, 10),
+      date: item.date || todayKey(new Date(), BUSINESS_TIME_ZONE),
       source: item.source,
       detail: item.detail,
       note: item.note,

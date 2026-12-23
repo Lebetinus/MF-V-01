@@ -109,6 +109,14 @@ export function parseImportDate(value: unknown): string | null {
   }
   return null;
 }
+// Takvim günü "YYYY-AA-GG". toISOString() UTC gününü verir: Türkiye'de 00:00-03:00 arası bir önceki gün çıkar.
+// Tarayıcıda kullanıcının kendi saati, sunucuda (saati UTC) BUSINESS_TIME_ZONE verilerek işletmenin saati kullanılır.
+export const BUSINESS_TIME_ZONE = "Europe/Istanbul";
+export function todayKey(now: Date = new Date(), timeZone?: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, calendar: "gregory", numberingSystem: "latn", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
 export function parseStoredDate(value: unknown) {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   const raw = String(value ?? "").trim();
@@ -118,7 +126,7 @@ export function parseStoredDate(value: unknown) {
     const [, day, month, year] = match;
     return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   }
-  return new Date().toISOString().slice(0, 10);
+  return todayKey();
 }
 // Arşiv görüntüleri (eski "kasa kaydı" türü dahil) için de kullanılır; tür olduğu gibi korunur.
 export function normalizeRecord<T extends Omit<RecordItem, "kind"> & { kind: string }>(x: T): T {

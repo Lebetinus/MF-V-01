@@ -7,6 +7,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "predev": "node --env-file-if-exists=.env.local scripts/ensure-local-db.mjs",
     "dev": "vite",
     "build": "vinext build",
     "start": "node server.mjs",

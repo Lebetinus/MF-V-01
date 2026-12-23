@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { copyableAmount, groupAmount, money, parseAmountText, ungroupAmount } from "../app/lib/finance.ts";
+import { copyableAmount, groupAmount, money, parseAmountText, todayKey, ungroupAmount } from "../app/lib/finance.ts";
 import { withOldSyrianPound } from "../app/lib/fx.ts";
 import { parseSheetNumber } from "../app/lib/sheet.ts";
 
@@ -49,4 +49,15 @@ test("note sheets: a single comma before three digits separates thousands", () =
   assert.equal(parseSheetNumber("1,5"), 1.5);
   assert.equal(parseSheetNumber("0,125"), 0.125);
   assert.equal(parseSheetNumber("1.250,50"), 1250.5);
+});
+
+test("todayKey: the calendar day follows the time zone, not UTC", () => {
+  const tz = "Europe/Istanbul";
+  assert.equal(todayKey(new Date("2026-12-18T21:36:00Z"), tz), "2026-12-19", "00:36 in Istanbul is already the next day");
+  assert.equal(todayKey(new Date("2026-12-18T20:59:59Z"), tz), "2026-12-18");
+  assert.equal(todayKey(new Date("2026-12-31T21:00:00Z"), tz), "2027-01-01", "year and month roll over too");
+  assert.equal(todayKey(new Date("2026-03-04T12:00:00Z"), "UTC"), "2026-03-04", "two-digit month and day");
+  // Saat dilimi verilmezse bilgisayarın kendi günü.
+  const now = new Date(2026, 0, 5, 0, 30);
+  assert.equal(todayKey(now), "2026-01-05");
 });

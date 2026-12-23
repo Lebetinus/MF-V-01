@@ -5,7 +5,7 @@ import { downloadWorkbook, newWorkbook } from "../lib/excel";
 import { Title, DeleteConfirmModal, PersonChip } from "./shared";
 import { TableTools } from "./TableTools";
 import { tx, localizeData } from "../lib/i18n";
-import { date, excelMoneyFormat, moneyBreakdown, total } from "../lib/finance";
+import { date, excelMoneyFormat, moneyBreakdown, total, todayKey } from "../lib/finance";
 import type { CashAccountSummary, KasaSection, Language, PreparedReport, Profile, RecordItem, ReportLine } from "../lib/types";
 import { ReportFiles } from "./ReportFiles";
 import { ConsolidatePanel } from "./ConsolidatePanel";
@@ -230,7 +230,7 @@ function ReportBuilderModal({
   const expenseRecords = useMemo(() => records.filter((x) => x.kind === "expense").sort((a, b) => b.date.localeCompare(a.date)), [records]);
   const lineMatches = (line: ReportLine, record: RecordItem) => line.date === record.date && line.title === record.source && line.amount === record.amount;
 
-  const [reportDate, setReportDate] = useState(initial?.date ?? new Date().toISOString().slice(0, 10));
+  const [reportDate, setReportDate] = useState(initial?.date ?? todayKey());
   const [title, setTitle] = useState(initial?.title ?? "");
   const [presentedTo, setPresentedTo] = useState(initial?.presentedTo ?? "");
   const [detail, setDetail] = useState(initial?.detail ?? "");
@@ -245,7 +245,7 @@ function ReportBuilderModal({
     () => initial ? initial.expense.filter((line) => !expenseRecords.some((r) => lineMatches(line, r))) : [],
   );
   const [addingManualExpense, setAddingManualExpense] = useState(false);
-  const [meDate, setMeDate] = useState(new Date().toISOString().slice(0, 10));
+  const [meDate, setMeDate] = useState(todayKey());
   const [meTitle, setMeTitle] = useState("");
   const [meDetail, setMeDetail] = useState("");
   const [meNote, setMeNote] = useState("");
@@ -261,7 +261,7 @@ function ReportBuilderModal({
   const addManualExpense = () => {
     if (!meTitle.trim() || meAmount <= 0) return;
     setManualExpenses((current) => [...current, { date: meDate, title: meTitle.trim(), detail: meDetail.trim(), note: meNote.trim(), amount: meAmount, currency: meCurrency }]);
-    setMeDate(new Date().toISOString().slice(0, 10));
+    setMeDate(todayKey());
     setMeTitle("");
     setMeDetail("");
     setMeNote("");
