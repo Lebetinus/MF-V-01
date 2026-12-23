@@ -31,6 +31,32 @@ function isListening({ host, port }) {
   });
 }
 
+async function waitListening(target, seconds) {
+  for (let i = 0; i < seconds * 2; i++) {
+    if (await isListening(target)) return true;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return false;
+}
+
+// Windows: sunucu, Windows'un yönetim servisi (WMI) üzerinden ayrı bir program olarak açılır. Doğrudan açılırsa onu
+// başlatan programın (Claude uygulaması, terminal, geliştirme sunucusu) "iş nesnesine" (job object) girer ve o
+// program kapanınca ya da güncellenince veritabanı da kayıt bırakmadan kapatılır. Başlatma isteği iletilemezse false.
+function startDetachedWindows(pgCtl, args) {
+  const quote = (a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
+  const result = spawnSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      "$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $env:MFV_PG_CMD }; exit [int]$r.ReturnValue",
+    ],
+    { stdio: "ignore", windowsHide: true, timeout: 30_000, env: { ...process.env, MFV_PG_CMD: [pgCtl, ...args].map(quote).join(" ") } },
+  );
+  return result.status === 0;
+}
+
 const target = localTarget();
 const pgDir = process.env.LOCAL_PG_DIR || join(homedir(), "pgsql");
 const pgCtl = join(pgDir, "bin", process.platform === "win32" ? "pg_ctl.exe" : "pg_ctl");
@@ -38,12 +64,11 @@ const pgCtl = join(pgDir, "bin", process.platform === "win32" ? "pg_ctl.exe" : "
 if (target && existsSync(pgCtl) && !(await isListening(target))) {
   console.log("[veritabanı] Yerel PostgreSQL kapalı, başlatılıyor…");
   const log = join(pgDir, "postgres.log");
-  // stdio "ignore": Windows'ta sunucu açık kalan çıktı kanallarını devralır ve komut hiç bitmez.
-  spawnSync(pgCtl, ["-D", join(pgDir, "data"), "-l", log, "-o", `-p ${target.port}`, "-w", "-t", "60", "start"], {
-    stdio: "ignore",
-    windowsHide: true,
-    timeout: 70_000,
-  });
-  if (await isListening(target)) console.log("[veritabanı] Hazır.");
+  const args = ["-D", join(pgDir, "data"), "-l", log, "-o", `-p ${target.port}`, "start"];
+  if (process.platform !== "win32" || !startDetachedWindows(pgCtl, args)) {
+    // stdio "ignore": Windows'ta sunucu açık kalan çıktı kanallarını devralır ve komut hiç bitmez.
+    spawnSync(pgCtl, [...args.slice(0, -1), "-w", "-t", "60", "start"], { stdio: "ignore", windowsHide: true, timeout: 70_000 });
+  }
+  if (await waitListening(target, 60)) console.log("[veritabanı] Hazır.");
   else console.error(`[veritabanı] Başlatılamadı; giriş çalışmaz. Nedeni şu dosyanın sonunda yazar: ${log}`);
 }
