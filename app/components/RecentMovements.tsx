@@ -56,14 +56,14 @@ export function RecentMovements({
   language,
   records,
   cashAccounts,
-  canEditKind,
+  canEditRecord,
   onEdit,
   onCommentsRead,
 }: {
   language: Language;
   records: RecordItem[];
   cashAccounts: CashAccountSummary[];
-  canEditKind: (kind: Kind) => boolean;
+  canEditRecord: (x: RecordItem) => boolean;
   onEdit: (item: RecordItem) => void;
   onCommentsRead?: () => void;
 }) {
@@ -342,7 +342,7 @@ export function RecentMovements({
               inline
               language={language}
               record={viewTarget}
-              canEdit={canEditKind(viewTarget.kind)}
+              canEdit={canEditRecord(viewTarget)}
               onClose={() => setViewTarget(null)}
               onEdit={() => { const item = viewTarget; setViewTarget(null); onEdit(item); }}
               onMessages={() => { const item = viewTarget; setViewTarget(null); setCommentTarget(item); }}

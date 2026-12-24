@@ -1,4 +1,4 @@
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, inArray, notInArray, or } from "drizzle-orm";
 import { getDb, type DbClient } from "../../../db";
 import { cashAccountAccess, cashAccounts } from "../../../db/schema";
 import type { SessionUser } from "./auth";
@@ -55,10 +55,10 @@ export async function canAccessCashAccount(
   return rows.length > 0;
 }
 
-// Whether `user` may write (create/edit/delete a record on, or transfer
-// money out of) a given kasa: only the owner, or a super admin — sharing a
-// kasa (cash_account_access) only ever grants read access. Distinct from
-// canAccessCashAccount, which a shared *viewer* also passes.
+// Whether `user` has full control of a given kasa (rename/delete it, transfer
+// money out, lend, exchange currency, share it): only the owner, or a super
+// admin. A user the kasa was shared with never passes this, even with
+// "kayıt da yapabilir" — see canRecordInCashAccount for plain records.
 export async function canWriteCashAccount(
   user: Pick<SessionUser, "id" | "isSuperAdmin">,
   cashAccountId: number,
@@ -71,6 +71,27 @@ export async function canWriteCashAccount(
     .where(eq(cashAccounts.id, cashAccountId))
     .limit(1);
   return rows[0]?.ownerUserId === user.id;
+}
+
+// Paylaşımda "Kayıt da yapabilir" açılmış mı (sahiplik ve süper admin bu soruya dahil değildir).
+export async function hasRecordGrant(userId: number, cashAccountId: number, db: DbClient = getDb()): Promise<boolean> {
+  const rows = await db
+    .select({ canWrite: cashAccountAccess.canWrite })
+    .from(cashAccountAccess)
+    .where(and(eq(cashAccountAccess.userId, userId), eq(cashAccountAccess.cashAccountId, cashAccountId)))
+    .limit(1);
+  return rows[0]?.canWrite === true;
+}
+
+// Kasaya gelir/gider kaydı ekleme, düzenleme ve silme: kasanın sahibi, süper admin ya da paylaşımda "Kayıt da
+// yapabilir" açılan kullanıcı. Aktarım, borç ve döviz bozdurma başka kayıtları / kasaları da değiştirdiği için
+// yalnız canWriteCashAccount'a (sahip) açıktır. Sayfa yetkisi (Gelir / Gider) ayrıca aranır.
+export async function canRecordInCashAccount(
+  user: Pick<SessionUser, "id" | "isSuperAdmin">,
+  cashAccountId: number,
+  db: DbClient = getDb(),
+): Promise<boolean> {
+  return (await canWriteCashAccount(user, cashAccountId, db)) || (await hasRecordGrant(user.id, cashAccountId, db));
 }
 
 // Whether `user` may manage sharing (grant/revoke view access, or toggle
@@ -86,8 +107,36 @@ export async function canManageCashAccountAccess(
 
 // Ensures the given user can see their own newly-created kasa immediately
 // (owner is implicitly granted, matching "kendi kasasını oluşturabilir").
-export async function grantCashAccountAccess(cashAccountId: number, userId: number, db: DbClient = getDb()): Promise<void> {
-  await db.insert(cashAccountAccess).values({ cashAccountId, userId }).onConflictDoNothing();
+// `canWrite` verilmezse var olan paylaşımın kayıt yetkisi değişmez (yeni paylaşım yalnız görüntüleme olur).
+export async function grantCashAccountAccess(cashAccountId: number, userId: number, db: DbClient = getDb(), canWrite?: boolean): Promise<void> {
+  const insert = db.insert(cashAccountAccess).values({ cashAccountId, userId, canWrite: canWrite ?? false });
+  if (canWrite === undefined) await insert.onConflictDoNothing();
+  else await insert.onConflictDoUpdate({ target: [cashAccountAccess.cashAccountId, cashAccountAccess.userId], set: { canWrite } });
+}
+
+// Bir kullanıcının görebildiği kasaları topluca belirler (`scope` verilirse yalnız o kasalar içinde). Kalan
+// paylaşımların kayıt yetkisi korunur; `writable` verilirse yetki ona göre yeniden yazılır.
+export async function replaceCashAccountAccess(
+  userId: number,
+  visible: number[],
+  db: DbClient,
+  { scope, writable }: { scope?: number[]; writable?: number[] } = {},
+): Promise<void> {
+  await db.delete(cashAccountAccess).where(
+    and(
+      eq(cashAccountAccess.userId, userId),
+      scope ? inArray(cashAccountAccess.cashAccountId, scope) : undefined,
+      visible.length ? notInArray(cashAccountAccess.cashAccountId, visible) : undefined,
+    ),
+  );
+  if (!visible.length) return;
+  await db.insert(cashAccountAccess).values(visible.map((cashAccountId) => ({ cashAccountId, userId }))).onConflictDoNothing();
+  if (!writable) return;
+  const allowed = new Set(writable);
+  for (const canWrite of [true, false]) {
+    const ids = visible.filter((id) => allowed.has(id) === canWrite);
+    if (ids.length) await db.update(cashAccountAccess).set({ canWrite }).where(and(eq(cashAccountAccess.userId, userId), inArray(cashAccountAccess.cashAccountId, ids)));
+  }
 }
 
 export async function revokeCashAccountAccess(cashAccountId: number, userId: number, db: DbClient = getDb()): Promise<void> {

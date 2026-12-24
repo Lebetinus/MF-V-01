@@ -43,7 +43,7 @@ export function AreaDetails({
   exchangeRates,
   isSuperAdmin,
   goTo,
-  canEditKind,
+  canEditRecord,
   onEdit,
   canRename,
   onRecordsChanged,
@@ -56,7 +56,7 @@ export function AreaDetails({
   exchangeRates: Record<string, number>;
   isSuperAdmin: boolean;
   goTo: (page: Page) => void;
-  canEditKind: (kind: RecordItem["kind"]) => boolean;
+  canEditRecord: (x: RecordItem) => boolean;
   onEdit: (item: RecordItem) => void;
   canRename: boolean;
   onRecordsChanged: () => void;
@@ -247,7 +247,7 @@ export function AreaDetails({
               groups={cols.map(({ n, rows }) => ({ key: n.key, name: n.name, color: n.color, kasas: rows.map((k) => k.name) }))}
               inPeriod={inPeriod}
               periodWord={periodWord}
-              canEditKind={canEditKind}
+              canEditRecord={canEditRecord}
               onEdit={onEdit}
               canRename={canRename}
               onRenamed={onRecordsChanged}

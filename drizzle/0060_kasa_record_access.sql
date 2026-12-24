@@ -1,0 +1,1 @@
+ALTER TABLE "cash_account_access" ADD COLUMN "can_write" boolean DEFAULT false NOT NULL;

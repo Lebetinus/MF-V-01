@@ -9,6 +9,26 @@ import { createCashAccount, findCashAccountByName, isCashSection } from "../_lib
 import { cashAccountCreateSchema, parseBody } from "../_lib/validate";
 import { formatAmount, logActivity } from "../_lib/activity";
 
+type Sharing = Map<number, { users: number[]; writers: number[] }>;
+function sharingByKasa(rows: { cashAccountId: number; userId: number; canWrite: boolean }[]): Sharing {
+  const map: Sharing = new Map();
+  for (const row of rows) {
+    const entry = map.get(row.cashAccountId) ?? { users: [], writers: [] };
+    entry.users.push(row.userId);
+    if (row.canWrite) entry.writers.push(row.userId);
+    map.set(row.cashAccountId, entry);
+  }
+  return map;
+}
+// Kasanın paylaşım bilgisi ve oturumdaki kullanıcının o kasadaki hakları: canManage = sahip / süper admin,
+// canRecord = gelir/gider kaydı yapabilir (paylaşımda "Kayıt da yapabilir" açılanlar dahil).
+function sharingOf(row: { id: number; ownerUserId: number | null }, sharing: Sharing, user: { id: number; isSuperAdmin: boolean }) {
+  const { users: sharedWithUserIds, writers: writerUserIds } = sharing.get(row.id) ?? { users: [], writers: [] };
+  const isOwner = row.ownerUserId === user.id;
+  const canManage = isOwner || user.isSuperAdmin;
+  return { isOwner, canManage, canRecord: canManage || writerUserIds.includes(user.id), sharedWithUserIds, writerUserIds };
+}
+
 // GET /api/cash-accounts — kasa listesi.
 // - Süper admin: hepsi, sahibi ve kaç kullanıcıyla paylaşıldığı bilgisiyle
 //   (Ayarlar > Kasa Erişimi panosu bu uçtan besleniyor).
@@ -40,20 +60,14 @@ export const GET = withErrorHandling(async (request: Request) => {
       .orderBy(cashAccounts.name);
 
     const accessRows = await db
-      .select({ cashAccountId: cashAccountAccess.cashAccountId, userId: cashAccountAccess.userId })
+      .select({ cashAccountId: cashAccountAccess.cashAccountId, userId: cashAccountAccess.userId, canWrite: cashAccountAccess.canWrite })
       .from(cashAccountAccess);
-    const accessByKasa = new Map<number, number[]>();
-    for (const row of accessRows) {
-      const list = accessByKasa.get(row.cashAccountId) ?? [];
-      list.push(row.userId);
-      accessByKasa.set(row.cashAccountId, list);
-    }
+    const sharing = sharingByKasa(accessRows);
 
     return json({
       cashAccounts: rows.map((row) => ({
         ...row,
-        isOwner: row.ownerUserId === session.user.id,
-        sharedWithUserIds: accessByKasa.get(row.id) ?? [],
+        ...sharingOf(row, sharing, session.user),
       })),
     });
   }
@@ -75,22 +89,16 @@ export const GET = withErrorHandling(async (request: Request) => {
       })
       .from(cashAccounts)
       .leftJoin(users, eq(cashAccounts.ownerUserId, users.id)),
-    db.select({ cashAccountId: cashAccountAccess.cashAccountId, userId: cashAccountAccess.userId }).from(cashAccountAccess),
+    db.select({ cashAccountId: cashAccountAccess.cashAccountId, userId: cashAccountAccess.userId, canWrite: cashAccountAccess.canWrite }).from(cashAccountAccess),
   ]);
-  const accessByKasa = new Map<number, number[]>();
-  for (const row of accessRows) {
-    const list = accessByKasa.get(row.cashAccountId) ?? [];
-    list.push(row.userId);
-    accessByKasa.set(row.cashAccountId, list);
-  }
+  const sharing = sharingByKasa(accessRows);
 
   return json({
     cashAccounts: all
       .filter((row) => allowed.has(row.id))
       .map((row) => ({
         ...row,
-        isOwner: row.ownerUserId === session.user.id,
-        sharedWithUserIds: accessByKasa.get(row.id) ?? [],
+        ...sharingOf(row, sharing, session.user),
       })),
   });
 });

@@ -421,6 +421,13 @@
       "when": 1797582744066,
       "tag": "0059_record_alias",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798139335232,
+      "tag": "0060_kasa_record_access",
+      "breakpoints": true
     }
   ]
 }

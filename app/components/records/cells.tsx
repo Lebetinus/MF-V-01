@@ -1,5 +1,6 @@
 "use client";
 
+import type { RecordRights } from "../../lib/kasaAccess";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { PersonChip } from "../shared";
 import { debtPairOfRecord } from "../../lib/debts";
@@ -23,6 +24,8 @@ export type RecordCellContext = {
   language: Language;
   kind: RecordsView;
   readOnly: boolean;
+  // Kullanıcının kayda göre hakları: düzenleme/silme düğmeleri yetkisi olmayan kayıtta görünmez.
+  rights: RecordRights;
   allRecords: RecordItem[];
   cashAccounts: CashAccountSummary[];
   sections: KasaSection[];
@@ -132,6 +135,7 @@ export function renderCell(
   const {
     language,
     readOnly,
+    rights,
     allRecords,
     cashAccounts,
     sections,
@@ -305,11 +309,13 @@ export function renderCell(
           )}
           {!readOnly && (
             <>
-              <button className="icon edit" title={tx(language, "Düzenle", "Edit", "Biguherîne")} onClick={() => onEdit(x)}>
-                ✎
-              </button>
+              {rights.edit(x) && (
+                <button className="icon edit" title={tx(language, "Düzenle", "Edit", "Biguherîne")} onClick={() => onEdit(x)}>
+                  ✎
+                </button>
+              )}
               {/* Kasa aktarımı ve döviz bozdurma kayıtları çift yaşar; benzeri kendi pencerelerinden yapılır. */}
-              {onCopy && !ctx.isTransfer && !x.fxRole && (
+              {onCopy && !ctx.isTransfer && !x.fxRole && rights.record(x) && (
                 <button
                   type="button"
                   className="icon copyLike"
@@ -320,7 +326,7 @@ export function renderCell(
                   ⧉
                 </button>
               )}
-              {onDebtMark && x.cashAccountId != null && !ctx.isTransfer && !x.fxRole && (
+              {onDebtMark && x.cashAccountId != null && !ctx.isTransfer && !x.fxRole && rights.manage(x) && (
                 <button
                   type="button"
                   className={`icon debtMark${x.debtRole ? " on" : ""}`}
@@ -336,13 +342,15 @@ export function renderCell(
                   ⇄
                 </button>
               )}
-              <button
-                className="icon delete"
-                title={tx(language, "Sil", "Delete", "Jêbirin")}
-                onClick={() => setDeleteTarget(x)}
-              >
-                🗑
-              </button>
+              {rights.edit(x) && (
+                <button
+                  className="icon delete"
+                  title={tx(language, "Sil", "Delete", "Jêbirin")}
+                  onClick={() => setDeleteTarget(x)}
+                >
+                  🗑
+                </button>
+              )}
             </>
           )}
           <span

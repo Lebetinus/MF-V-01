@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LanguageSetup, Login } from "./components/Login";
 import { ProfileModal } from "./components/ProfileModal";
 import { Dashboard } from "./components/Dashboard";
 import { Records } from "./components/Records";
+import { recordRights } from "./lib/kasaAccess";
 import { RecordModal } from "./components/records/RecordModal";
 import { DebtMarkModal } from "./components/DebtMarkModal";
 import { FxConvertModal } from "./components/FxModals";
@@ -204,6 +205,7 @@ export default function Home() {
   // (kullanıcı başına hangi kasaların görüneceği Ayarlar > Kasa Erişimi'nden belirlenir).
   const contextRecords = records;
   const contextCashAccounts = cashAccounts;
+  const rights = useMemo(() => recordRights(cashAccounts, cashTransfers), [cashAccounts, cashTransfers]);
   const dashboardRecords = records;
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileModal, setProfileModal] = useState(false);
@@ -390,6 +392,7 @@ export default function Home() {
   const homePage: Page = canAccess("cash") ? "cash" : (nav.find((n) => !["income", "expense", "users"].includes(n.id) && canAccess(n.id))?.id ?? "guide");
   if (signedIn && page !== homePage && !canAccess(page)) setPage(homePage);
 
+  const noRecordRight = tx(language, "Bu kasada kayıt yapma yetkiniz yok. Kasanın sahibi \"Paylaş\" penceresinden yetki verebilir.", "You are not allowed to record in this cash account. Its owner can allow it in the \"Share\" window.", "Destûra te ya tomarkirinê di vê qaseyê de tune. Xwediyê qaseyê dikare di pencereya \"Parve bike\" de destûr bide.");
   async function saveRecord(next: Omit<RecordItem, "id">, id?: number) {
     markWrite();
     try {
@@ -401,6 +404,11 @@ export default function Home() {
       if (!response.ok) {
         if (response.status === 409) {
           notify(tx(language, "Bu kayıt siz düzenlerken başka bir kullanıcı tarafından değiştirildi. Lütfen sayfayı yenileyip tekrar deneyin.", "This record was changed by another user while you were editing it. Please refresh and try again.", "Dema te ev qeyd sererast dikir, bikarhênerek din ew guherand. Ji kerema xwe rûpelê nûve bike û dîsa biceribîne."));
+          return;
+        }
+        if (response.status === 403) {
+          const info = await response.json().catch(() => ({}));
+          notify(info.error && info.error !== "Forbidden" ? info.error : noRecordRight);
           return;
         }
         notify(tx(language, "Kayıt kaydedilemedi. Lütfen tekrar deneyin.", "The record could not be saved. Please try again.", "Qeyd nehat tomarkirin. Ji kerema xwe dîsa biceribîne."));
@@ -594,7 +602,7 @@ export default function Home() {
       if (!response.ok) {
         // 409: ör. geri ödemesi yapılmış bir borcu silmek — sunucunun açıklaması gösterilir.
         const info = response.status === 409 ? await response.json().catch(() => ({})) : {};
-        notify(info.error || tx(language, "Kayıt silinemedi. Lütfen tekrar deneyin.", "The record could not be deleted. Please try again.", "Qeyd nehat jêbirin. Ji kerema xwe dîsa biceribîne."));
+        notify(info.error === "Forbidden" ? noRecordRight : info.error || tx(language, "Kayıt silinemedi. Lütfen tekrar deneyin.", "The record could not be deleted. Please try again.", "Qeyd nehat jêbirin. Ji kerema xwe dîsa biceribîne."));
         return;
       }
       const data = await response.json();
@@ -1076,6 +1084,7 @@ export default function Home() {
               onTransfersChanged={refreshAfterCashTransfer}
               onCommentsRead={refreshUnreadCommentsCount}
               readOnly={false}
+              rights={rights}
               notes={notes}
               exchangeRates={exchangeRates}
             />
@@ -1103,7 +1112,7 @@ export default function Home() {
               records={contextRecords}
               cashAccounts={contextCashAccounts}
               // "Kullanıcı gözüyle gör" salt okunurdur; düzenleme yalnız o türün iznine sahip olana açılır.
-              canEditKind={(k) => !viewAs && (profile.isAdmin || profile.permissions.includes(k))}
+              canEditRecord={(x) => !viewAs && (profile.isAdmin || profile.permissions.includes(x.kind)) && rights.edit(x)}
               onEdit={(item) => setModal({ kind: item.kind, item })}
               onCommentsRead={refreshUnreadCommentsCount}
             />
@@ -1118,7 +1127,7 @@ export default function Home() {
               exchangeRates={exchangeRates}
               isSuperAdmin={profile.isSuperAdmin}
               goTo={goPage}
-              canEditKind={(k) => !viewAs && (profile.isAdmin || profile.permissions.includes(k))}
+              canEditRecord={(x) => !viewAs && (profile.isAdmin || profile.permissions.includes(x.kind)) && rights.edit(x)}
               onEdit={(item) => setModal({ kind: item.kind, item })}
               canRename={!viewAs && (profile.isAdmin || profile.permissions.includes("expense"))}
               onRecordsChanged={() => { refreshRecords(); if (archiveLoaded) refreshArchive(); }}
@@ -1231,7 +1240,7 @@ export default function Home() {
           onOpenDebt={
             // Borç bilgisi yalnız kayıtlı, bir kasaya bağlı ve kasa aktarımı olmayan kayıtta açılır; düzenleme penceresi
             // kapanır (kaydedilmemiş değişiklikler bırakılır) ve borç penceresi açılır.
-            modal.item && modal.item.cashAccountId != null && !modal.item.fxRole && !cashTransfers.some((t) => t.fromRecordId === modal.item!.id || t.toRecordId === modal.item!.id)
+            modal.item && modal.item.cashAccountId != null && !modal.item.fxRole && rights.manage(modal.item) && !cashTransfers.some((t) => t.fromRecordId === modal.item!.id || t.toRecordId === modal.item!.id)
               ? () => { const item = modal.item!; setModal(null); setDebtMarkFromEdit(item); }
               : undefined
           }

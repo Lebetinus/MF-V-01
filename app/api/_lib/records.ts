@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb, type DbClient } from "../../../db";
 import { and } from "drizzle-orm";
 import { cashAccounts, kasaSections } from "../../../db/schema";
-import { canAccessCashAccount, canCreateCashAccounts, canWriteCashAccount, grantCashAccountAccess } from "./cash-access";
+import { canAccessCashAccount, canCreateCashAccounts, canRecordInCashAccount, grantCashAccountAccess, hasRecordGrant } from "./cash-access";
 import type { SessionUser } from "./auth";
 
 // role "detail": gider detay dosyası (kayıt penceresinde "Gider Detayları" bölümünde görünür); yoksa sıradan belge.
@@ -95,7 +95,7 @@ export async function createCashAccount(
 }
 
 // Excel aktarımı gibi "kasa adını yaz, yoksa açılsın" akışları için: mevcut
-// kasaya yazmak sahipliği (canWriteCashAccount), yeni kasa açmak
+// kasaya yazmak kayıt yetkisi (canRecordInCashAccount), yeni kasa açmak
 // canCreateCashAccounts (yönetici / "cash" sayfa izni) ister.
 export async function ensureWritableKasa(
   name: string,
@@ -105,7 +105,7 @@ export async function ensureWritableKasa(
 ): Promise<{ forbidden: true } | { forbidden: false; cashAccountId: number; created: boolean }> {
   const existing = await findCashAccountByName(name, db);
   if (existing) {
-    if (!(await canWriteCashAccount(user, existing.id, db))) return { forbidden: true };
+    if (!(await canRecordInCashAccount(user, existing.id, db))) return { forbidden: true };
     return { forbidden: false, cashAccountId: existing.id, created: false };
   }
   if (!canCreateCashAccounts(user)) return { forbidden: true };
@@ -130,20 +130,19 @@ export async function canAccessRecord(
 export type CashAccountLinkResult = { forbidden: true } | { forbidden: false; cashAccountId: number | null };
 
 // Resolves the cash_accounts row a (gelir/gider) record write should link
-// to, enforcing kasa-level WRITE access along the way — see Ayarlar > Kasa
-// Erişimi / the "1. seçenek" access model. Sharing a kasa only ever grants
-// read access (see canAccessCashAccount for that); writing to an existing
-// kasa always requires actually owning it (or being a super admin) — see
-// canWriteCashAccount. A record never creates a kasa by naming it: kasas are
+// to, enforcing kasa-level record access along the way: the owner, a super
+// admin, or a user the kasa was shared with as "Kayıt da yapabilir" — see
+// canRecordInCashAccount. A plain share only grants viewing. A record never creates a kasa by naming it: kasas are
 // created on their own (POST /api/cash-accounts).
 //
 // `name` (payload.cashAccount, or the fallback bucket if empty) must resolve
-// to a kasa the writer owns — except the two fallback names ("Diğer" /
+// to a kasa the writer may record in — except the two fallback names ("Diğer" /
 // "Diğer Giderler"), which never mean "join whoever already owns that name":
 // each user gets (and is silently routed to) their OWN bucket under that
 // name, so unassigned income/expense never leaks between users who never
 // explicitly shared anything. The first-ever writer of a fallback name keeps
-// it unsuffixed; everyone else gets a "<name> (username)" bucket of their own.
+// it unsuffixed; everyone else gets a "<name> (username)" bucket of their own
+// (unless its owner explicitly let them record in it).
 export async function ensureCashAccountLink(
   { name, kind, user }: { name: string; kind: string; user: SessionUser },
   db: DbClient = getDb(),
@@ -154,7 +153,7 @@ export async function ensureCashAccountLink(
   if (isFallbackKasaName(resolvedName)) {
     let own = await findCashAccountByName(resolvedName, db);
     let personalName = resolvedName;
-    if (own && own.ownerUserId !== user.id) {
+    if (own && own.ownerUserId !== user.id && !(await hasRecordGrant(user.id, own.id, db))) {
       personalName = `${resolvedName} (${user.username})`;
       own = await findCashAccountByName(personalName, db);
     }
@@ -164,7 +163,7 @@ export async function ensureCashAccountLink(
 
   const existing = await findCashAccountByName(resolvedName, db);
   if (!existing) return { forbidden: true };
-  if (!(await canWriteCashAccount(user, existing.id, db))) {
+  if (!(await canRecordInCashAccount(user, existing.id, db))) {
     return { forbidden: true };
   }
 

@@ -12,6 +12,7 @@ import { KasaDeleteModal, KasaEditModal, NewKasaModal, NO_WORKSPACE, parentWorks
 import { WorkspaceAccessModal, type AccessKasa } from "./WorkspaceAccess";
 import { tx, localizeData } from "../lib/i18n";
 import { combineByCurrency, date, money, type ExchangeRates } from "../lib/finance";
+import type { RecordRights } from "../lib/kasaAccess";
 import type { CashAccountSummary, CashTransfer, FinanceNote, KasaSection, Kind, Language, RecordItem, RecordsView, UserAccount } from "../lib/types";
 import { notify } from "../lib/notify";
 import { DetailTableModal } from "./records/detailTable";
@@ -61,6 +62,7 @@ export function Records({
   onTransfersChanged,
   onCommentsRead,
   readOnly,
+  rights,
   notes,
   exchangeRates = {},
   onRefreshData,
@@ -92,6 +94,7 @@ export function Records({
   onTransfersChanged: () => void;
   onCommentsRead?: () => void;
   readOnly: boolean;
+  rights: RecordRights;
   exchangeRates?: ExchangeRates;
   notes: FinanceNote[];
   onRefreshData?: () => void;
@@ -216,7 +219,7 @@ export function Records({
 
   // Gelir/Gider başlık kutusundaki 🗂: o başlığın en son kaydını düzenlemeye açar.
   const openCardRecord = (value: string) => {
-    const candidates = records.filter((x) => x.source === value);
+    const candidates = records.filter((x) => x.source === value && rights.edit(x));
     const rec = [...candidates].sort((a, b) => b.date.localeCompare(a.date))[0];
     if (rec) onEdit(rec);
   };
@@ -327,6 +330,7 @@ export function Records({
       language,
       kind,
       readOnly,
+      rights,
       allRecords,
       cashAccounts,
       sections,
@@ -396,10 +400,12 @@ export function Records({
   }
   const boardMode = kasaPage && source === "Tümü" && !activeKasa;
   const detailMode = kasaSplitActive;
+  // Gelir/Gider Ekle: kasa sayfasında o kasaya, diğer görünümlerde en az bir kasaya kayıt yapabilen kullanıcıya açıktır.
+  const canAddRecord = !readOnly && (detailMode ? Boolean(cashAccounts.find((a) => a.name === source)?.canRecord) : cashAccounts.length === 0 || cashAccounts.some((a) => a.canRecord));
   const boardActions = (name: string): BoardAction[] => {
     if (readOnly) return [];
     const account = cashAccounts.find((a) => a.name === name);
-    if (!account) return [];
+    if (!account?.canManage) return [];
     const list: BoardAction[] = [{ label: tx(language, "Kasayı düzenle", "Edit cash account", "Qaseyê biguherîne"), onClick: () => setKasaEditTarget(account) }];
     if (isSuperAdmin) list.push({ label: tx(language, "Kimler görebilir?", "Who can see it?", "Kî dikare bibîne?"), onClick: () => setAccessTarget({ title: `${account.name} — ${tx(language, "Kimler görebilir?", "Who can see it?", "Kî dikare bibîne?")}`, kasas: [{ id: account.id, name: account.name, ownerUserId: account.ownerUserId }] }) });
     list.push({ label: tx(language, "Çalışma alanına taşı", "Move to workspace", "Bibe qada xebatê"), onClick: () => setKasaMoveTarget(account) });
@@ -521,12 +527,16 @@ export function Records({
               </button>
               {newMenuOpen && (
                 <div className="profileMenu" style={{ right: 0, left: "auto", top: "100%", minWidth: 180, zIndex: 30 }}>
-                  <button onClick={() => { setNewMenuOpen(false); onAdd("income", kasaSplitActive ? source : undefined); }}>
-                    ↗ {tx(language, "Gelir Ekle", "Add Income", "Dahat Zêde Bike")}
-                  </button>
-                  <button onClick={() => { setNewMenuOpen(false); onAdd("expense", kasaSplitActive ? source : undefined); }}>
-                    ↘ {tx(language, "Gider Ekle", "Add Expense", "Mesref Zêde Bike")}
-                  </button>
+                  {canAddRecord && (
+                    <>
+                      <button onClick={() => { setNewMenuOpen(false); onAdd("income", kasaSplitActive ? source : undefined); }}>
+                        ↗ {tx(language, "Gelir Ekle", "Add Income", "Dahat Zêde Bike")}
+                      </button>
+                      <button onClick={() => { setNewMenuOpen(false); onAdd("expense", kasaSplitActive ? source : undefined); }}>
+                        ↘ {tx(language, "Gider Ekle", "Add Expense", "Mesref Zêde Bike")}
+                      </button>
+                    </>
+                  )}
                   <button onClick={() => { setNewMenuOpen(false); setNewKasaKey(activeSub ?? (activeWs && activeWs !== "__all" ? activeWs : "")); }}>
                     ▣ {tx(language, "Kasa Ekle", "Add Cash Account", "Qase Zêde Bike")}
                   </button>
@@ -808,7 +818,7 @@ export function Records({
               {g.kasas.length > 0 && <em className="groupKasaTag">▣ {g.kasas.map((n) => localizeData(n, language)).join(", ")}</em>}
               <strong><MoneyList by={g.totalByCurrency} /></strong>
             </button>
-            {!readOnly && source === g.name && (
+            {!readOnly && source === g.name && records.some((x) => x.source === g.name && rights.edit(x)) && (
               <button
                 className="cashEditIcon"
                 title={tx(language, "Kaydı Düzenle", "Edit Record", "Qeydê Biguherîne")}
@@ -985,7 +995,7 @@ export function Records({
           <button type="button" className="light" onClick={copySelected}>
             ⧉ {tx(language, "Kopyala", "Copy", "Kopî bike")}
           </button>
-          {!readOnly && (
+          {!readOnly && selectedRows.every(rights.edit) && (
             <button type="button" className="light redText" onClick={() => setBulkDeleteOpen(true)}>
               🗑 {tx(language, "Seçilenleri Sil", "Delete Selected", "Hilbijartiyan Jêbibe")}
             </button>
@@ -1026,7 +1036,7 @@ export function Records({
                     {kasaIncomeRows.length} {recordWord}
                   </small>
                 </div>
-                {!readOnly && (
+                {canAddRecord && (
                   <button type="button" className="light" style={{ marginLeft: "auto" }} onClick={() => onAdd("income", source)}>
                     ＋ {tx(language, "Gelir Ekle", "Add Income", "Dahat Zêde Bike")}
                   </button>
@@ -1048,7 +1058,7 @@ export function Records({
                     {kasaExpenseRows.length} {recordWord}
                   </small>
                 </div>
-                {!readOnly && (
+                {canAddRecord && (
                   <button type="button" className="light" style={{ marginLeft: "auto" }} onClick={() => onAdd("expense", source)}>
                     ＋ {tx(language, "Gider Ekle", "Add Expense", "Mesref Zêde Bike")}
                   </button>
@@ -1066,6 +1076,7 @@ export function Records({
             kind,
             kasaSplitActive,
             readOnly,
+            rights,
             records,
             rows,
             notes,

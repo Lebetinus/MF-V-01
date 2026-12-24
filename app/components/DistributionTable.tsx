@@ -102,7 +102,7 @@ export function DistributionTable({
   groups,
   inPeriod,
   periodWord,
-  canEditKind,
+  canEditRecord,
   onEdit,
   canRename = false,
   onRenamed,
@@ -112,7 +112,7 @@ export function DistributionTable({
   groups: DistributionGroup[];
   inPeriod: (x: RecordItem) => boolean;
   periodWord: string;
-  canEditKind: (kind: RecordItem["kind"]) => boolean;
+  canEditRecord: (x: RecordItem) => boolean;
   onEdit: (item: RecordItem) => void;
   // Kişi adını toplu değiştirme (bkz. /api/records/rename-person); değişince kayıtlar yeniden yüklenir.
   canRename?: boolean;
@@ -350,7 +350,7 @@ export function DistributionTable({
               field={field}
               rows={issues.map((r) => r.x)}
               reason={(x) => { const r = issues.find((i) => i.x === x)!; return issueText(r.issue, r.others); }}
-              canEditKind={canEditKind}
+              canEditRecord={canEditRecord}
               onEdit={onEdit}
               onMerge={
                 canRename
@@ -392,7 +392,7 @@ export function DistributionTable({
               (drill.person === undefined || personKeyOf(fieldValue(x, field)) === drill.person),
           )}
           field={field}
-          canEditKind={canEditKind}
+          canEditRecord={canEditRecord}
           onEdit={(x) => {
             setDrill(null);
             onEdit(x);
@@ -409,7 +409,7 @@ function RecordList({
   field,
   rows,
   reason,
-  canEditKind,
+  canEditRecord,
   onEdit,
   onMerge,
 }: {
@@ -417,7 +417,7 @@ function RecordList({
   field: DistributionField;
   rows: RecordItem[];
   reason?: (x: RecordItem) => string;
-  canEditKind: (kind: RecordItem["kind"]) => boolean;
+  canEditRecord: (x: RecordItem) => boolean;
   onEdit: (item: RecordItem) => void;
   // Benzer yazılışlı kişi için "birleştir" düğmesi (varsa).
   onMerge?: (x: RecordItem) => (() => void) | undefined;
@@ -452,7 +452,7 @@ function RecordList({
                     ⇄
                   </button>
                 )}{" "}
-                {canEditKind(x.kind) && (
+                {canEditRecord(x) && (
                   <button type="button" className="light distEditBtn" onClick={() => onEdit(x)} title={tx(language, "Düzenle", "Edit", "Biguherîne")} aria-label={tx(language, "Düzenle", "Edit", "Biguherîne")}>
                     ✎
                   </button>
@@ -471,7 +471,7 @@ function DrillModal({
   field,
   drill,
   rows,
-  canEditKind,
+  canEditRecord,
   onEdit,
   onClose,
 }: {
@@ -479,7 +479,7 @@ function DrillModal({
   field: DistributionField;
   drill: Drill;
   rows: RecordItem[];
-  canEditKind: (kind: RecordItem["kind"]) => boolean;
+  canEditRecord: (x: RecordItem) => boolean;
   onEdit: (item: RecordItem) => void;
   onClose: () => void;
 }) {
@@ -502,7 +502,7 @@ function DrillModal({
           </div>
           <button type="button" className="close" onClick={onClose} aria-label={tx(language, "Kapat", "Close", "Bigire")}>×</button>
         </div>
-        <RecordList language={language} field={field} rows={sorted} canEditKind={canEditKind} onEdit={onEdit} />
+        <RecordList language={language} field={field} rows={sorted} canEditRecord={canEditRecord} onEdit={onEdit} />
       </div>
     </div>
   );
