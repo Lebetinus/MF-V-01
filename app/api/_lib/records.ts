@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb, type DbClient } from "../../../db";
 import { and } from "drizzle-orm";
 import { cashAccounts, kasaSections } from "../../../db/schema";
-import { canAccessCashAccount, canCreateCashAccounts, canRecordInCashAccount, grantCashAccountAccess, hasRecordGrant } from "./cash-access";
+import { canAccessCashAccount, canCreateCashAccounts, canWriteCashAccount, grantCashAccountAccess } from "./cash-access";
 import type { SessionUser } from "./auth";
 
 // role "detail": gider detay dosyası (kayıt penceresinde "Gider Detayları" bölümünde görünür); yoksa sıradan belge.
@@ -95,7 +95,7 @@ export async function createCashAccount(
 }
 
 // Excel aktarımı gibi "kasa adını yaz, yoksa açılsın" akışları için: mevcut
-// kasaya yazmak kayıt yetkisi (canRecordInCashAccount), yeni kasa açmak
+// kasaya yazmak tam yetki (canWriteCashAccount), yeni kasa açmak
 // canCreateCashAccounts (yönetici / "cash" sayfa izni) ister.
 export async function ensureWritableKasa(
   name: string,
@@ -105,7 +105,7 @@ export async function ensureWritableKasa(
 ): Promise<{ forbidden: true } | { forbidden: false; cashAccountId: number; created: boolean }> {
   const existing = await findCashAccountByName(name, db);
   if (existing) {
-    if (!(await canRecordInCashAccount(user, existing.id, db))) return { forbidden: true };
+    if (!(await canWriteCashAccount(user, existing.id, db))) return { forbidden: true };
     return { forbidden: false, cashAccountId: existing.id, created: false };
   }
   if (!canCreateCashAccounts(user)) return { forbidden: true };
@@ -131,18 +131,18 @@ export type CashAccountLinkResult = { forbidden: true } | { forbidden: false; ca
 
 // Resolves the cash_accounts row a (gelir/gider) record write should link
 // to, enforcing kasa-level record access along the way: the owner, a super
-// admin, or a user the kasa was shared with as "Kayıt da yapabilir" — see
-// canRecordInCashAccount. A plain share only grants viewing. A record never creates a kasa by naming it: kasas are
+// admin, or a user the kasa was shared with as "Tam yetki" — see
+// canWriteCashAccount. A plain share only grants viewing. A record never creates a kasa by naming it: kasas are
 // created on their own (POST /api/cash-accounts).
 //
 // `name` (payload.cashAccount, or the fallback bucket if empty) must resolve
-// to a kasa the writer may record in — except the two fallback names ("Diğer" /
+// to a kasa the writer has full access to — except the two fallback names ("Diğer" /
 // "Diğer Giderler"), which never mean "join whoever already owns that name":
 // each user gets (and is silently routed to) their OWN bucket under that
 // name, so unassigned income/expense never leaks between users who never
 // explicitly shared anything. The first-ever writer of a fallback name keeps
 // it unsuffixed; everyone else gets a "<name> (username)" bucket of their own
-// (unless its owner explicitly let them record in it).
+// (unless its owner explicitly gave them full access to it).
 export async function ensureCashAccountLink(
   { name, kind, user }: { name: string; kind: string; user: SessionUser },
   db: DbClient = getDb(),
@@ -153,7 +153,8 @@ export async function ensureCashAccountLink(
   if (isFallbackKasaName(resolvedName)) {
     let own = await findCashAccountByName(resolvedName, db);
     let personalName = resolvedName;
-    if (own && own.ownerUserId !== user.id && !(await hasRecordGrant(user.id, own.id, db))) {
+    // Süper adminin her kasaya yetkisi vardır ama ortak adlı kasada o da kendi kasasına yazar.
+    if (own && !(await canWriteCashAccount({ id: user.id, isSuperAdmin: false }, own.id, db))) {
       personalName = `${resolvedName} (${user.username})`;
       own = await findCashAccountByName(personalName, db);
     }
@@ -163,7 +164,7 @@ export async function ensureCashAccountLink(
 
   const existing = await findCashAccountByName(resolvedName, db);
   if (!existing) return { forbidden: true };
-  if (!(await canRecordInCashAccount(user, existing.id, db))) {
+  if (!(await canWriteCashAccount(user, existing.id, db))) {
     return { forbidden: true };
   }
 

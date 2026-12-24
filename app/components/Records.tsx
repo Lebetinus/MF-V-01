@@ -12,7 +12,7 @@ import { KasaDeleteModal, KasaEditModal, NewKasaModal, NO_WORKSPACE, parentWorks
 import { WorkspaceAccessModal, type AccessKasa } from "./WorkspaceAccess";
 import { tx, localizeData } from "../lib/i18n";
 import { combineByCurrency, date, money, type ExchangeRates } from "../lib/finance";
-import type { RecordRights } from "../lib/kasaAccess";
+import type { CanEditRecord } from "../lib/kasaAccess";
 import type { CashAccountSummary, CashTransfer, FinanceNote, KasaSection, Kind, Language, RecordItem, RecordsView, UserAccount } from "../lib/types";
 import { notify } from "../lib/notify";
 import { DetailTableModal } from "./records/detailTable";
@@ -62,7 +62,7 @@ export function Records({
   onTransfersChanged,
   onCommentsRead,
   readOnly,
-  rights,
+  canEditRecord,
   notes,
   exchangeRates = {},
   onRefreshData,
@@ -94,7 +94,7 @@ export function Records({
   onTransfersChanged: () => void;
   onCommentsRead?: () => void;
   readOnly: boolean;
-  rights: RecordRights;
+  canEditRecord: CanEditRecord;
   exchangeRates?: ExchangeRates;
   notes: FinanceNote[];
   onRefreshData?: () => void;
@@ -219,7 +219,7 @@ export function Records({
 
   // Gelir/Gider başlık kutusundaki 🗂: o başlığın en son kaydını düzenlemeye açar.
   const openCardRecord = (value: string) => {
-    const candidates = records.filter((x) => x.source === value && rights.edit(x));
+    const candidates = records.filter((x) => x.source === value && canEditRecord(x));
     const rec = [...candidates].sort((a, b) => b.date.localeCompare(a.date))[0];
     if (rec) onEdit(rec);
   };
@@ -330,7 +330,7 @@ export function Records({
       language,
       kind,
       readOnly,
-      rights,
+      canEditRecord,
       allRecords,
       cashAccounts,
       sections,
@@ -400,8 +400,8 @@ export function Records({
   }
   const boardMode = kasaPage && source === "Tümü" && !activeKasa;
   const detailMode = kasaSplitActive;
-  // Gelir/Gider Ekle: kasa sayfasında o kasaya, diğer görünümlerde en az bir kasaya kayıt yapabilen kullanıcıya açıktır.
-  const canAddRecord = !readOnly && (detailMode ? Boolean(cashAccounts.find((a) => a.name === source)?.canRecord) : cashAccounts.length === 0 || cashAccounts.some((a) => a.canRecord));
+  // Gelir/Gider Ekle: kasa sayfasında o kasaya, diğer görünümlerde en az bir kasaya tam yetkisi olan kullanıcıya açıktır.
+  const canAddRecord = !readOnly && (detailMode ? Boolean(cashAccounts.find((a) => a.name === source)?.canManage) : cashAccounts.length === 0 || cashAccounts.some((a) => a.canManage));
   const boardActions = (name: string): BoardAction[] => {
     if (readOnly) return [];
     const account = cashAccounts.find((a) => a.name === name);
@@ -645,7 +645,7 @@ export function Records({
           summary={{ total: overallByCurrency, inBy: overallInOut.inBy, outBy: overallInOut.outBy }}
           onOpen={(name) => { setSource(name); setActiveKasa(""); }}
           actionsFor={boardActions}
-          onShare={(account) => setShareTarget(account)}
+          onShare={readOnly ? undefined : (account) => setShareTarget(account)}
           canManage={isSuperAdmin && !readOnly}
           onReorder={saveOrder}
           onEditGroup={editWorkspaceOrSection}
@@ -666,12 +666,12 @@ export function Records({
           </div>
           <div className="kbDetailActions">
             {kasaActions(source, true)}
-            {(() => { const acc = cashAccounts.find((a) => a.name === source); return acc && !readOnly && (acc.isOwner || isSuperAdmin) ? <button type="button" className="light compact" onClick={() => setShareTarget(acc)}>🔗 {tx(language, "Paylaş", "Share", "Parve bike")}</button> : null; })()}
-            {(() => { const acc = cashAccounts.find((a) => a.name === source); return acc && !readOnly && (acc.isOwner || isSuperAdmin) ? <button type="button" className="light compact" onClick={() => setTransferTarget(acc)}>⇄ {tx(language, "Kasalar arası aktarım", "Transfer to another cash account", "Veguhastin bo qaseyeke din")}</button> : null; })()}
+            {(() => { const acc = cashAccounts.find((a) => a.name === source); return acc && !readOnly && acc.canManage ? <button type="button" className="light compact" onClick={() => setShareTarget(acc)}>🔗 {tx(language, "Paylaş", "Share", "Parve bike")}</button> : null; })()}
+            {(() => { const acc = cashAccounts.find((a) => a.name === source); return acc && !readOnly && acc.canManage ? <button type="button" className="light compact" onClick={() => setTransferTarget(acc)}>⇄ {tx(language, "Kasalar arası aktarım", "Transfer to another cash account", "Veguhastin bo qaseyeke din")}</button> : null; })()}
             {(() => {
               // Borç düğmeleri aktarım düğmesi gibi: parası çıkan kasa bu kasadır, yazma yetkisi gerekir.
               const acc = cashAccounts.find((a) => a.name === source);
-              if (!acc || readOnly || !(acc.isOwner || isSuperAdmin)) return null;
+              if (!acc || readOnly || !acc.canManage) return null;
               return (
                 <>
                   <button type="button" className="light compact" onClick={() => setFxTarget({ id: acc.id, name: acc.name })}>⇆ {tx(language, "Döviz bozdur", "Exchange currency", "Dirav biguherîne")}</button>
@@ -818,7 +818,7 @@ export function Records({
               {g.kasas.length > 0 && <em className="groupKasaTag">▣ {g.kasas.map((n) => localizeData(n, language)).join(", ")}</em>}
               <strong><MoneyList by={g.totalByCurrency} /></strong>
             </button>
-            {!readOnly && source === g.name && records.some((x) => x.source === g.name && rights.edit(x)) && (
+            {!readOnly && source === g.name && records.some((x) => x.source === g.name && canEditRecord(x)) && (
               <button
                 className="cashEditIcon"
                 title={tx(language, "Kaydı Düzenle", "Edit Record", "Qeydê Biguherîne")}
@@ -995,7 +995,7 @@ export function Records({
           <button type="button" className="light" onClick={copySelected}>
             ⧉ {tx(language, "Kopyala", "Copy", "Kopî bike")}
           </button>
-          {!readOnly && selectedRows.every(rights.edit) && (
+          {!readOnly && selectedRows.every(canEditRecord) && (
             <button type="button" className="light redText" onClick={() => setBulkDeleteOpen(true)}>
               🗑 {tx(language, "Seçilenleri Sil", "Delete Selected", "Hilbijartiyan Jêbibe")}
             </button>
@@ -1076,7 +1076,7 @@ export function Records({
             kind,
             kasaSplitActive,
             readOnly,
-            rights,
+            canEditRecord,
             records,
             rows,
             notes,
@@ -1120,7 +1120,6 @@ export function Records({
         <ShareKasaModal
           language={language}
           account={shareTarget}
-          users={users}
           busyKey={shareBusyKey}
           onToggle={toggleShare}
           onToggleDashboardShare={toggleDashboardShare}
@@ -1194,7 +1193,6 @@ export function Records({
           language={language}
           cashAccounts={cashAccounts}
           records={allRecords}
-          isSuperAdmin={isSuperAdmin}
           initialMode={debtTarget.mode}
           kasaId={debtTarget.kasaId}
           preferCollect={debtTarget.collect}

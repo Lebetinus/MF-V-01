@@ -23,7 +23,6 @@ export function DebtModal({
   language,
   cashAccounts,
   records,
-  isSuperAdmin = false,
   initialMode = "lend",
   kasaId,
   creditorId,
@@ -35,7 +34,6 @@ export function DebtModal({
   language: Language;
   cashAccounts: CashAccountSummary[];
   records: RecordItem[];
-  isSuperAdmin?: boolean;
   initialMode?: DebtModalMode;
   // Ön seçim: borç verirken borç veren kasa; geri ödemede borçlu kasa (ya da preferCollect ile tahsilatı alan kasa).
   kasaId?: number;
@@ -55,7 +53,7 @@ export function DebtModal({
   }, [onClose]);
 
   const [mode, setMode] = useState<DebtModalMode>(initialMode);
-  const writable = useMemo(() => cashAccounts.filter((a) => a.isOwner || isSuperAdmin), [cashAccounts, isSuperAdmin]);
+  const writable = useMemo(() => cashAccounts.filter((a) => a.canManage), [cashAccounts]);
   const writableIds = useMemo(() => new Set(writable.map((a) => a.id)), [writable]);
   const nameOf = (id: number | null) => cashAccounts.find((a) => a.id === id)?.name ?? "";
 

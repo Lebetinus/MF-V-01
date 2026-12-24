@@ -2957,7 +2957,7 @@ body.noSelectDragging { user-select: none; }
 .userPermissionOption input {
   width: auto;
 }
-/* Kasayı Paylaş: kişi başına bir satır; solda görme izni, sağda "Kayıt da yapabilir". */
+/* Kasayı Paylaş: kişi başına bir satır; solda görme izni, sağda "Tam yetki". */
 .shareHint {
   margin: 0 0 10px;
   color: var(--muted);
@@ -4314,7 +4314,9 @@ td[data-calc-money] :is(button, a, input, select, label) { cursor: pointer; }
 .userManageWsHead { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 4px; }
 .userManageWsHead small { margin-left: auto; color: #6b7583; }
 .userManageKasa { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding-left: 24px; margin: 2px 0; }
-.userManageFoot { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.userManageKasa label { display: flex; align-items: center; gap: 8px; margin: 0; }
+.userManageFull { margin-left: auto !important; color: #274b82; white-space: nowrap; }
+.userManageFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 14px; }
 .userManageFootLeft { display: flex; gap: 8px; margin-right: auto; }
 .userManageConfirm { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 @media (max-width: 900px) { .userManageGrid, .userManageCols { grid-template-columns: 1fr; } }

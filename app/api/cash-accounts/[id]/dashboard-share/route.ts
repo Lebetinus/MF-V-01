@@ -3,7 +3,7 @@ import { getDb } from "../../../../../db";
 import { cashAccounts } from "../../../../../db/schema";
 import { eq } from "drizzle-orm";
 import { requireSession } from "../../../_lib/auth";
-import { canManageCashAccountAccess, setDashboardShareEnabled } from "../../../_lib/cash-access";
+import { canWriteCashAccount, setDashboardShareEnabled } from "../../../_lib/cash-access";
 import { json, withErrorHandling } from "../../../_lib/http";
 import { parseBody } from "../../../_lib/validate";
 
@@ -23,7 +23,7 @@ export const PUT = withErrorHandling<{ params: Promise<{ id: string }> }>(async 
   const db = getDb();
   const existing = await db.select({ id: cashAccounts.id }).from(cashAccounts).where(eq(cashAccounts.id, id)).limit(1);
   if (!existing[0]) return json({ error: "Kasa not found" }, { status: 404 });
-  if (!(await canManageCashAccountAccess(session.user, id, db))) return json({ error: "Forbidden" }, { status: 403 });
+  if (!(await canWriteCashAccount(session.user, id, db))) return json({ error: "Forbidden" }, { status: 403 });
 
   const parsed = await parseBody(request, bodySchema);
   if ("response" in parsed) return parsed.response;

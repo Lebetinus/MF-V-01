@@ -41,14 +41,12 @@ export function DebtDetail({
   records,
   language,
   cashAccounts,
-  isSuperAdmin = false,
   readOnly = false,
   onChanged,
 }: {
   records: RecordItem[];
   language: Language;
   cashAccounts: CashAccountSummary[];
-  isSuperAdmin?: boolean;
   readOnly?: boolean;
   onChanged: () => void;
 }) {
@@ -57,7 +55,7 @@ export function DebtDetail({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [modal, setModal] = useState<{ mode: DebtModalMode; kasaId?: number; creditorId?: number; pairKey?: string } | null>(null);
   const shown = pairs.filter((p) => showClosed || p.outstanding > 0.004);
-  const writableIds = new Set(cashAccounts.filter((a) => a.isOwner || isSuperAdmin).map((a) => a.id));
+  const writableIds = new Set(cashAccounts.filter((a) => a.canManage).map((a) => a.id));
   // Üstteki toplamlar: alacak = borç veren tarafı görünen çiftlerin kalanı, borç = borç alan tarafı görünenlerin.
   const totals = useMemo(() => {
     const receivable: Record<string, number> = {};
@@ -192,7 +190,6 @@ export function DebtDetail({
           language={language}
           cashAccounts={cashAccounts}
           records={records}
-          isSuperAdmin={isSuperAdmin}
           initialMode={modal.mode}
           kasaId={modal.kasaId}
           creditorId={modal.creditorId}

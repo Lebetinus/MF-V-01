@@ -12,7 +12,7 @@ const bodySchema = z.object({
   cashAccountIds: z.array(z.number().int().positive()).min(1).max(5000),
   // kullanıcı kimliği -> bu kapsamdaki (çalışma alanı / kasa) görebileceği kasa kimlikleri
   grants: z.record(z.string(), z.array(z.number().int().positive()).max(5000)),
-  // kullanıcı kimliği -> kayıt da yapabileceği kasa kimlikleri; gönderilmezse var olan kayıt yetkileri korunur
+  // kullanıcı kimliği -> "Tam yetki" verilen kasa kimlikleri; gönderilmezse var olan yetkiler korunur
   writers: z.record(z.string(), z.array(z.number().int().positive()).max(5000)).optional(),
 });
 

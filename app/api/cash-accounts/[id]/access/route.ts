@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { getDb } from "../../../../../db";
-import { cashAccounts } from "../../../../../db/schema";
+import { cashAccounts, users } from "../../../../../db/schema";
 import { eq } from "drizzle-orm";
 import { requireSession } from "../../../_lib/auth";
-import { canManageCashAccountAccess, grantCashAccountAccess, revokeCashAccountAccess } from "../../../_lib/cash-access";
+import { canWriteCashAccount, grantCashAccountAccess, revokeCashAccountAccess } from "../../../_lib/cash-access";
 import { json, withErrorHandling } from "../../../_lib/http";
 import { parseBody } from "../../../_lib/validate";
 
-// canWrite: "Kayıt da yapabilir". Gönderilmezse var olan yetki değişmez.
+// canWrite: "Tam yetki". Gönderilmezse var olan yetki değişmez.
 const accessBodySchema = z.object({ userId: z.number().int().positive(), canWrite: z.boolean().optional() });
 
 async function requireManageableKasa(request: Request, idParam: string) {
@@ -18,9 +18,19 @@ async function requireManageableKasa(request: Request, idParam: string) {
   const db = getDb();
   const existing = await db.select({ id: cashAccounts.id }).from(cashAccounts).where(eq(cashAccounts.id, id)).limit(1);
   if (!existing[0]) return { response: json({ error: "Kasa not found" }, { status: 404 }) };
-  if (!(await canManageCashAccountAccess(session.user, id, db))) return { response: json({ error: "Forbidden" }, { status: 403 }) };
+  if (!(await canWriteCashAccount(session.user, id, db))) return { response: json({ error: "Forbidden" }, { status: 403 }) };
   return { user: session.user, id, db };
 }
+
+// GET /api/cash-accounts/:id/access — "Kasayı Paylaş" penceresindeki kişi listesi (yalnız ad). Kullanıcı listesinin
+// tamamı yöneticilere açıktır; kasada tam yetkisi olan herkes paylaşabildiği için burada kimlik ve ad verilir.
+export const GET = withErrorHandling<{ params: Promise<{ id: string }> }>(async (request, { params }) => {
+  const { id: idParam } = await params;
+  const gate = await requireManageableKasa(request, idParam);
+  if ("response" in gate) return gate.response;
+  const people = await gate.db.select({ id: users.id, name: users.name }).from(users).orderBy(users.id);
+  return json({ people, me: gate.user.id });
+});
 
 export const POST = withErrorHandling<{ params: Promise<{ id: string }> }>(async (request, { params }) => {
   const { id: idParam } = await params;

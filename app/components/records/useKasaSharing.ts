@@ -20,7 +20,7 @@ export function useKasaSharing({
   const [shareBusyKey, setShareBusyKey] = useState<string | null>(null);
   const [dashboardShareBusy, setDashboardShareBusy] = useState(false);
 
-  // canWrite: "Kayıt da yapabilir"; paylaşımı açarken kapalı başlar.
+  // canWrite: "Tam yetki"; paylaşımı açarken kapalı başlar.
   async function toggleShare(userId: number, grant: boolean, canWrite = false) {
     if (!shareTarget) return;
     const cashAccountId = shareTarget.id;
