@@ -745,7 +745,7 @@ test("cash accounts: only the owner shares a kasa; a user it was shared with can
   }
 });
 
-test("cash accounts: a shared user records only when the owner allows it, and never touches linked records or the kasa itself", async () => {
+test("cash accounts: a plain share only views; full access works as if the user had opened the kasa", async () => {
   const make = async (suffix) => {
     const res = await call("POST", "/api/users", {
       cookie: adminCookie,
@@ -757,6 +757,7 @@ test("cash accounts: a shared user records only when the owner allows it, and ne
   };
   const owner = await make("recOwner");
   const writer = await make("recWriter");
+  const third = await make("recThird");
   const kasaName = `${RUN_TAG}_recKasa`;
   const newKasa = async (user, name) => {
     const res = await call("POST", "/api/cash-accounts", { cookie: user.cookie, body: { sectionId: testWsId, name } });
@@ -778,16 +779,26 @@ test("cash accounts: a shared user records only when the owner allows it, and ne
 
     // Paylaşım varsayılan olarak yalnız görüntülemedir.
     assert.equal((await share()).status, 201);
-    assert.deepEqual([(await view(writer)).canRecord, (await view(writer)).canManage], [false, false]);
+    assert.equal((await view(writer)).canManage, false);
     assert.equal((await add(writer)).status, 403);
     assert.equal((await call("PUT", `/api/records/${ownId}`, { cookie: writer.cookie, body: { note: "x" } })).status, 403);
     assert.equal((await remove(writer, ownId)).status, 403);
+    const transferFrom = (user) => call("POST", "/api/cash-transfers", { cookie: user.cookie, body: { fromCashAccountId: kasaId, toCashAccountId: otherId, amount: 1, currency: "USD", date: "2026-05-02", recipientPerson: "x" } });
+    const rename = (user, name) => call("PUT", `/api/cash-accounts/${kasaId}`, { cookie: user.cookie, body: { name } });
+    const exchange = (user) => call("POST", "/api/fx", { cookie: user.cookie, body: { cashAccountId: kasaId, fromCurrency: "USD", toCurrency: "EUR", amount: 5, rate: 0.9, date: "2026-05-02" } });
+    assert.equal((await transferFrom(writer)).status, 403);
+    assert.equal((await exchange(writer)).status, 403);
+    assert.equal((await rename(writer, `${kasaName}2`)).status, 403);
+    assert.equal((await call("POST", `/api/records/${ownId}/debt`, { cookie: writer.cookie, body: { party: "Dış kasa" } })).status, 403);
+    assert.equal((await call("GET", `/api/cash-accounts/${kasaId}/access`, { cookie: writer.cookie })).status, 403);
+    assert.equal((await call("DELETE", `/api/cash-accounts/${kasaId}`, { cookie: writer.cookie, body: { password: "ApiTest1234", reason: "yetki testi" } })).status, 403);
     // Kendine yetki veremez.
     assert.equal((await call("POST", `/api/cash-accounts/${kasaId}/access`, { cookie: writer.cookie, body: { userId: writer.id, canWrite: true } })).status, 403);
 
-    // "Kayıt da yapabilir": ekler, düzenler, siler; kasayı yönetemez.
+    // "Tam yetki": kasayı kendisi açmış gibi — ekler, düzenler, siler.
     assert.equal((await share({ canWrite: true })).status, 201);
-    assert.deepEqual([(await view(writer)).canRecord, (await view(writer)).canManage], [true, false]);
+    assert.equal((await view(writer)).canManage, true);
+    assert.equal((await view(writer)).isOwner, false);
     assert.deepEqual((await view(owner)).writerUserIds, [writer.id]);
     const added = await add(writer);
     assert.equal(added.status, 201);
@@ -795,30 +806,47 @@ test("cash accounts: a shared user records only when the owner allows it, and ne
     const edited = await call("PUT", `/api/records/${ownId}`, { cookie: writer.cookie, body: { note: "düzeltildi", cashAccount: kasaName } });
     assert.equal(edited.status, 200);
     assert.equal(edited.json.record.cashAccountId, kasaId);
-    // Yetkisi olmadığı başka bir kasaya taşıyamaz.
-    assert.equal((await call("PUT", `/api/records/${ownId}`, { cookie: writer.cookie, body: { cashAccount: `${RUN_TAG}_recOther` } })).status, 403);
     assert.equal((await remove(writer, added.json.record.id)).status, 200);
-    assert.equal((await call("PUT", `/api/cash-accounts/${kasaId}`, { cookie: writer.cookie, body: { name: `${kasaName}2` } })).status, 403);
-    assert.equal((await call("DELETE", `/api/cash-accounts/${kasaId}`, { cookie: writer.cookie, body: { password: "ApiTest1234", reason: "yetki testi" } })).status, 403);
-    assert.equal((await call("POST", "/api/cash-transfers", { cookie: writer.cookie, body: { fromCashAccountId: kasaId, toCashAccountId: otherId, amount: 1, currency: "USD", date: "2026-05-02", recipientPerson: "x" } })).status, 403);
+    // Yetki yalnız o kasa içindir: başka kasaya taşıyamaz, onu yönetemez.
+    assert.equal((await call("PUT", `/api/records/${ownId}`, { cookie: writer.cookie, body: { cashAccount: `${RUN_TAG}_recOther` } })).status, 403);
+    assert.equal((await call("PUT", `/api/cash-accounts/${otherId}`, { cookie: writer.cookie, body: { name: `${RUN_TAG}_recOther2` } })).status, 403);
 
-    // Aktarım kaydı öteki kasayı da değiştirir: yalnız sahibi düzenler / siler.
-    const transfer = await call("POST", "/api/cash-transfers", { cookie: owner.cookie, body: { fromCashAccountId: kasaId, toCashAccountId: otherId, amount: 1, currency: "USD", date: "2026-05-02", recipientPerson: "x" } });
-    assert.equal(transfer.status, 201);
-    const leg = (await call("GET", "/api/records", { cookie: owner.cookie })).json.records.find((r) => r.cashAccountId === kasaId && r.source === "Kasa Aktarımı");
-    assert.ok(leg);
-    assert.equal((await call("PUT", `/api/records/${leg.id}`, { cookie: writer.cookie, body: { note: "x" } })).status, 403);
-    assert.equal((await remove(writer, leg.id)).status, 403);
-    // Borca çevirme de sahibindedir.
-    assert.equal((await call("POST", `/api/records/${ownId}/debt`, { cookie: writer.cookie, body: { party: "Dış kasa" } })).status, 403);
+    // Aktarım: yapar; kasayı açanın yaptığı aktarımı da düzenler ve geri alır.
+    const legs = async () => (await call("GET", "/api/records", { cookie: owner.cookie })).json.records.filter((x) => x.source === "Kasa Aktarımı" && [kasaId, otherId].includes(x.cashAccountId));
+    assert.equal((await transferFrom(writer)).status, 201);
+    assert.equal((await transferFrom(owner)).status, 201);
+    assert.equal((await legs()).length, 4);
+    for (const leg of (await legs()).filter((x) => x.cashAccountId === kasaId)) {
+      assert.equal((await call("PUT", `/api/records/${leg.id}`, { cookie: writer.cookie, body: { note: "x" } })).status, 200);
+      assert.equal((await remove(writer, leg.id)).status, 200);
+    }
+    assert.equal((await legs()).length, 0);
+    // Döviz bozdurma ve borç.
+    assert.equal((await exchange(writer)).status, 201);
+    assert.equal((await call("POST", `/api/records/${ownId}/debt`, { cookie: writer.cookie, body: { party: "Dış kasa" } })).status, 200);
+    // Adını değiştirir, paylaşır (kişi listesi yalnız kimlik ve ad içerir), yetki verir ve kaldırır.
+    assert.equal((await rename(writer, `${kasaName}2`)).status, 200);
+    assert.equal((await rename(writer, kasaName)).status, 200);
+    const people = await call("GET", `/api/cash-accounts/${kasaId}/access`, { cookie: writer.cookie });
+    assert.equal(people.status, 200);
+    assert.equal(people.json.me, writer.id);
+    assert.deepEqual(Object.keys(people.json.people.find((x) => x.id === third.id)).sort(), ["id", "name"]);
+    assert.equal((await call("POST", `/api/cash-accounts/${kasaId}/access`, { cookie: writer.cookie, body: { userId: third.id, canWrite: true } })).status, 201);
+    const thirdRecord = await add(third);
+    assert.equal(thirdRecord.status, 201);
+    assert.equal((await call("DELETE", `/api/cash-accounts/${kasaId}/access?userId=${third.id}`, { cookie: writer.cookie })).status, 200);
+    assert.equal((await add(third)).status, 403);
+    // Kasayı açan kişi her durumda tam yetkili kalır.
+    assert.equal((await call("DELETE", `/api/cash-accounts/${kasaId}/access?userId=${owner.id}`, { cookie: writer.cookie })).status, 200);
+    assert.equal((await view(owner)).canManage, true);
 
     // Toplu "Kimler görebilir?" kaydı verilmiş yetkiyi bozmaz; writers gönderilirse değiştirir.
     const bulk = (extra) => call("PUT", "/api/workspace-access", { cookie: adminCookie, body: { cashAccountIds: [kasaId, otherId], grants: { [writer.id]: [kasaId, otherId] }, ...extra } });
     assert.equal((await bulk()).status, 200);
-    assert.equal((await view(writer)).canRecord, true);
+    assert.equal((await view(writer)).canManage, true);
     assert.deepEqual((await call("GET", `/api/workspace-access?cashAccountIds=${kasaId},${otherId}`, { cookie: adminCookie })).json.writers[writer.id], [kasaId]);
     assert.equal((await bulk({ writers: { [writer.id]: [] } })).status, 200);
-    assert.equal((await view(writer)).canRecord, false);
+    assert.equal((await view(writer)).canManage, false);
 
     // Yetki geri alınınca kayıt da kapanır; paylaşım kaldırılıp yeniden verilirse yetki geri gelmez.
     assert.equal((await share({ canWrite: true })).status, 201);
@@ -829,8 +857,13 @@ test("cash accounts: a shared user records only when the owner allows it, and ne
     assert.equal((await add(writer)).status, 403);
     assert.equal((await share()).status, 201);
     assert.equal((await add(writer)).status, 403);
+
+    // Tam yetkili kişi kasayı da silebilir (kendi şifresiyle).
+    assert.equal((await share({ canWrite: true })).status, 201);
+    assert.equal((await call("DELETE", `/api/cash-accounts/${kasaId}`, { cookie: writer.cookie, body: { password: "ApiTest1234", reason: "yetki testi" } })).status, 200);
+    assert.equal(await view(owner), undefined);
   } finally {
-    for (const u of [owner, writer]) await call("DELETE", `/api/users/${u.id}`, { cookie: adminCookie });
+    for (const u of [owner, writer, third]) await call("DELETE", `/api/users/${u.id}`, { cookie: adminCookie });
   }
 });
 

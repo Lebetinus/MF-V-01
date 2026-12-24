@@ -40,7 +40,7 @@ export function WorkspaceAccessModal({
   const parentChoices = workspaceOptions(sections).filter((o) => section && o.key !== `sec-${section.id}` && !sections.some((x) => `sec-${x.id}` === o.key && x.parentKey));
   const [people, setPeople] = useState<AccessUser[]>([]);
   const [grants, setGrants] = useState<Record<string, Set<number>>>({});
-  // Kayıt da yapabilenler; yalnız tek kasa açıkken düzenlenir, çok kasalı tabloda var olan yetkiler korunur.
+  // Tam yetki verilenler; yalnız tek kasa açıkken düzenlenir, çok kasalı tabloda var olan yetkiler korunur.
   const [writers, setWriters] = useState<Record<string, Set<number>>>({});
   const single = kasas.length === 1 ? kasas[0] : null;
   const [loading, setLoading] = useState(true);
@@ -190,7 +190,7 @@ export function WorkspaceAccessModal({
                     {kasas.map((k) => (
                       <th key={k.id} title={k.name}>{single ? tx(language, "Görebilir", "Can view", "Dikare bibîne") : k.name}</th>
                     ))}
-                    {single && <th>{tx(language, "Kayıt da yapabilir", "Can also record", "Dikare tomar jî bike")}</th>}
+                    {single && <th>{tx(language, "Tam yetki", "Full access", "Destûra tam")}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -217,7 +217,7 @@ export function WorkspaceAccessModal({
                           <td>
                             <input
                               type="checkbox"
-                              aria-label={tx(language, "Kayıt da yapabilir", "Can also record", "Dikare tomar jî bike")}
+                              aria-label={tx(language, "Tam yetki", "Full access", "Destûra tam")}
                               checked={isOwner(u.id, single) || (set.has(single.id) && (writers[String(u.id)]?.has(single.id) ?? false))}
                               disabled={isOwner(u.id, single) || !set.has(single.id)}
                               onChange={() => toggleWriter(u.id, single.id)}
@@ -236,9 +236,9 @@ export function WorkspaceAccessModal({
               </table>
             </div>
           )}
-          <small className="kasaManageHint">{tx(language, "Yöneticiler her kasayı görür; kasanın sahibi kendi kasasını her zaman görür.", "Administrators see every cash account; an owner always sees their own.", "Rêvebir hemû qaseyan dibînin; xwediyê qaseyê her dem qaseya xwe dibîne.")}</small>
+          <small className="kasaManageHint">{tx(language, "\"Tam yetki\" verilen kişi kasayı kendisi açmış gibi kullanır. Süper yöneticiler ve kasayı açan kişi her zaman tam yetkilidir.", "A user with \"Full access\" uses the cash account as if they had opened it. Super admins and the person who opened it always have full access.", "Kesê bi \"Destûra tam\" qaseyê wek ku wî vekiribe bi kar tîne. Super rêvebir û kesê ku qase vekiriye her tim destûra tam heye.")}</small>
           {kasas.length > 1 && (
-            <small className="kasaManageHint">{tx(language, "Buradaki işaretler yalnızca görme iznidir. Kayıt yetkisi kasanın \"Paylaş\" penceresinden verilir; verilmiş yetkiler korunur.", "Checks here only grant viewing. Permission to record is given in the cash account's \"Share\" window; permissions already given are kept.", "Nîşanên li vir tenê destûra dîtinê ne. Destûra tomarkirinê di pencereya \"Parve bike\" ya qaseyê de tê dayîn; destûrên heyî têne parastin.")}</small>
+            <small className="kasaManageHint">{tx(language, "Buradaki işaretler yalnızca görme iznidir. Tam yetki kasanın \"Paylaş\" penceresinden verilir; verilmiş yetkiler korunur.", "Checks here only grant viewing. Full access is given in the cash account's \"Share\" window; permissions already given are kept.", "Nîşanên li vir tenê destûra dîtinê ne. Destûra tam di pencereya \"Parve bike\" ya qaseyê de tê dayîn; destûrên heyî têne parastin.")}</small>
           )}
           {error && <p className="kasaManageError">{error}</p>}
         </div>

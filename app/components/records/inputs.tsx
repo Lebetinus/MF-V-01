@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { tx } from "../../lib/i18n";
-import type { CashAccountSummary, Language, UserAccount } from "../../lib/types";
+import type { CashAccountSummary, Language } from "../../lib/types";
 
 export function ShareKasaModal({
   language,
   account,
-  users,
   onToggle,
   busyKey,
   onToggleDashboardShare,
@@ -16,13 +15,33 @@ export function ShareKasaModal({
 }: {
   language: Language;
   account: CashAccountSummary;
-  users: UserAccount[];
   onToggle: (userId: number, grant: boolean, canWrite?: boolean) => void;
   busyKey: string | null;
   onToggleDashboardShare: (enabled: boolean) => void;
   dashboardShareBusy: boolean;
   onClose: () => void;
 }) {
+  // Kişi listesi pencere açılınca alınır: kullanıcı listesi yalnız yöneticilerde yüklüdür, oysa kasada tam yetkisi olan
+  // herkes paylaşabilir.
+  const [people, setPeople] = useState<{ id: number; name: string }[] | null>(null);
+  const [me, setMe] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/cash-accounts/${account.id}/access`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: { people: { id: number; name: string }[]; me: number }) => {
+        if (cancelled) return;
+        setPeople(d.people);
+        setMe(d.me);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [account.id]);
   return (
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -38,36 +57,39 @@ export function ShareKasaModal({
         <p className="shareHint">
           {tx(
             language,
-            "İşaretlediğiniz kişi kasayı yalnızca görür. \"Kayıt da yapabilir\" açılırsa gelir ve gider ekleyebilir, düzenleyebilir ve silebilir. Aktarım, borç, döviz bozdurma ve kasa ayarları hep kasanın sahibinde kalır.",
-            "A checked user can only view the cash account. With \"Can also record\" they can add, edit and delete income and expenses. Transfers, debts, currency exchange and account settings always stay with the owner.",
-            "Kesê nîşankirî qaseyê tenê dibîne. Bi \"Dikare tomar jî bike\" ew dikare dahat û mesrefan zêde bike, biguherîne û jê bibe. Veguhastin, deyn, guherandina dirav û mîhengên qaseyê her tim yên xwedî ne.",
+            "İşaretlediğiniz kişi kasayı yalnızca görür. \"Tam yetki\" verirseniz kasayı kendisi açmış gibi kullanır: kayıt, aktarım, borç, döviz bozdurma, paylaşma, düzenleme ve silme dahil her şeyi yapabilir.",
+            "A checked user can only view the cash account. With \"Full access\" they use it as if they had opened it themselves: records, transfers, debts, currency exchange, sharing, editing and deleting.",
+            "Kesê nîşankirî qaseyê tenê dibîne. Bi \"Destûra tam\" ew qaseyê wek ku wî vekiribe bi kar tîne: tomar, veguhastin, deyn, guherandina dirav, parvekirin, guherandin û jêbirin.",
           )}
         </p>
         <div className="shareList">
-          {users.map((u) => {
+          {people === null && <small>{failed ? tx(language, "Kullanıcı listesi alınamadı.", "Could not load the user list.", "Lîsteya bikarhêneran nehat girtin.") : tx(language, "Yükleniyor…", "Loading…", "Tê barkirin…")}</small>}
+          {(people ?? []).map((u) => {
             const key = `${account.id}-${u.id}`;
             const shared = account.sharedWithUserIds.includes(u.id);
             const isOwner = account.ownerUserId === u.id;
+            // Kişi kendi yetkisini yanlışlıkla kapatıp kasanın dışında kalmasın.
+            const locked = busyKey === key || (u.id === me && account.writerUserIds.includes(u.id));
             return (
               <div key={u.id} className="shareRow">
                 <label>
                   <input
                     type="checkbox"
                     checked={shared || isOwner}
-                    disabled={isOwner || busyKey === key}
+                    disabled={isOwner || locked}
                     onChange={(e) => onToggle(u.id, e.target.checked)}
                   />
-                  {u.name} {isOwner ? `(${tx(language, "sahibi", "owner", "xwedî")})` : ""}
+                  {u.name} {isOwner ? `(${tx(language, "kasayı açan", "opened it", "vekirî")})` : ""}
                 </label>
                 {shared && !isOwner && (
                   <label className="shareWrite">
                     <input
                       type="checkbox"
                       checked={account.writerUserIds.includes(u.id)}
-                      disabled={busyKey === key}
+                      disabled={locked}
                       onChange={(e) => onToggle(u.id, true, e.target.checked)}
                     />
-                    {tx(language, "Kayıt da yapabilir", "Can also record", "Dikare tomar jî bike")}
+                    {tx(language, "Tam yetki", "Full access", "Destûra tam")}
                   </label>
                 )}
               </div>

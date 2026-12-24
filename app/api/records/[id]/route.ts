@@ -3,7 +3,7 @@ import { getDb } from "../../../../db";
 import { archive, records } from "../../../../db/schema";
 import { requireSession } from "../../_lib/auth";
 import { json, withErrorHandling } from "../../_lib/http";
-import { canRecordInCashAccount, canWriteCashAccount } from "../../_lib/cash-access";
+import { canWriteCashAccount } from "../../_lib/cash-access";
 import { ensureCashAccountLink, resolveAttachmentUpdate } from "../../_lib/records";
 import type { Kind } from "../../_lib/types";
 import { toClientArchiveItem } from "../../_lib/archive";
@@ -16,10 +16,6 @@ import { fxTwinOf } from "../../_lib/fx";
 class RecordConflictError extends Error {}
 class DebtConflictError extends Error {}
 class DebtGoneError extends Error {}
-
-// Aktarım, borç ve döviz bozdurma kayıtları başka bir kaydı (çoğunlukla başka bir kasayı) da değiştirir: bunlara yalnız
-// kasanın sahibi / süper admin dokunabilir; "Kayıt da yapabilir" yetkisi sıradan gelir/gider kayıtları içindir.
-const LINKED_RECORD_OWNER_ONLY = "Aktarım, borç ve döviz kayıtlarını yalnız kasanın sahibi değiştirebilir";
 
 function canAccessKind(user: { isAdmin: boolean; permissions: string[] }, kind: string): boolean {
   return user.isAdmin || user.permissions.includes(kind as Kind);
@@ -57,18 +53,15 @@ export const PUT = withErrorHandling<{ params: Promise<{ id: string }> }>(async 
     return json({ error: "Forbidden" }, { status: 403 });
   }
   // Kind-level permission alone isn't enough: the record's *current* kasa
-  // (if it has one) must also be one this user may record in — a plain share
+  // (if it has one) must also be one this user has full access to — a plain share
   // only grants read access, not the right to edit/move a record by id.
-  if (old.cashAccountId !== null && !(await canRecordInCashAccount(session.user, old.cashAccountId, db))) {
+  if (old.cashAccountId !== null && !(await canWriteCashAccount(session.user, old.cashAccountId, db))) {
     return json({ error: "Forbidden" }, { status: 403 });
   }
 
   // Kasa aktarımı kayıtları çift olarak yaşar (gönderende X gider, alanda X gelir):
   // tutar/kasa/para birimi tek taraftan değişirse çift bozulur.
   const transfer = await transferForRecord(id, db);
-  if ((transfer || old.debtRole || old.fxRole) && old.cashAccountId !== null && !(await canWriteCashAccount(session.user, old.cashAccountId, db))) {
-    return json({ error: LINKED_RECORD_OWNER_ONLY }, { status: 403 });
-  }
   if (transfer && TRANSFER_LOCKED_FIELDS.some((field) => payload[field] !== undefined && payload[field] !== old[field])) {
     return json({ error: "Kasa aktarımı kaydının tutarı, kasası ve para birimi değiştirilemez; aktarımı silip yeniden yapın" }, { status: 400 });
   }
@@ -184,7 +177,7 @@ export const DELETE = withErrorHandling<{ params: Promise<{ id: string }> }>(asy
   if (!canAccessKind(session.user, old.kind)) {
     return json({ error: "Forbidden" }, { status: 403 });
   }
-  if (old.cashAccountId !== null && !(await canRecordInCashAccount(session.user, old.cashAccountId, db))) {
+  if (old.cashAccountId !== null && !(await canWriteCashAccount(session.user, old.cashAccountId, db))) {
     return json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -192,9 +185,6 @@ export const DELETE = withErrorHandling<{ params: Promise<{ id: string }> }>(asy
   // birlikte silinir (ikisi de Arşiv'e yazılır) ve aktarım "iptal" olur.
   // Yalnız bir taraf silinseydi para bir kasadan çıkıp hiçbir yere varmazdı.
   const transfer = await transferForRecord(id, db);
-  if ((transfer || old.debtRole || old.fxRole) && old.cashAccountId !== null && !(await canWriteCashAccount(session.user, old.cashAccountId, db))) {
-    return json({ error: LINKED_RECORD_OWNER_ONLY }, { status: 403 });
-  }
   if (transfer) {
     const reversed = await db.transaction((tx) => reverseTransfer(transfer, { userName: session.user.name, reason }, tx));
     await logActivity(session.user, {

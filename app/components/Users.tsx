@@ -306,6 +306,8 @@ function UserManagePanel({
   const [pages, setPages] = useState<Page[]>(initial?.permissions ?? []);
   const [accounts, setAccounts] = useState<CashAccountSummary[] | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  // "Tam yetki" verilen kasalar (diğer işaretli kasalar yalnız görülür).
+  const [fullKasas, setFullKasas] = useState<Set<number>>(new Set());
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -320,14 +322,19 @@ function UserManagePanel({
         const data = await response.json().catch(() => ({}));
         const list: CashAccountSummary[] = response.ok ? (data.cashAccounts ?? []) : [];
         let granted: number[] = [];
+        let full: number[] = [];
         if (list.length && userId != null) {
           const access = await fetch(`/api/workspace-access?cashAccountIds=${list.map((a) => a.id).join(",")}`);
           const accessData = await access.json().catch(() => ({}));
-          if (access.ok) granted = accessData.grants?.[String(userId)] ?? [];
+          if (access.ok) {
+            granted = accessData.grants?.[String(userId)] ?? [];
+            full = accessData.writers?.[String(userId)] ?? [];
+          }
         }
         if (cancelled) return;
         setAccounts(list);
         setSelected(new Set(granted));
+        setFullKasas(new Set(full));
       } catch {
         if (!cancelled) setAccounts([]);
       }
@@ -344,13 +351,15 @@ function UserManagePanel({
   const workspaces = groupKasasByWorkspace(accounts ?? [], sections, language);
   const isOn = (a: CashAccountSummary) => (userId != null && a.ownerUserId === userId) || selected.has(a.id);
   const togglePage = (p: Page) => setPages((current) => (current.includes(p) ? current.filter((x) => x !== p) : [...current, p]));
-  const toggleKasa = (id: number, on: boolean) =>
-    setSelected((current) => {
+  const toggleIn = (set: typeof setSelected) => (id: number, on: boolean) =>
+    set((current) => {
       const next = new Set(current);
       if (on) next.add(id);
       else next.delete(id);
       return next;
     });
+  const toggleKasa = toggleIn(setSelected);
+  const toggleFull = toggleIn(setFullKasas);
   const toggleWorkspace = (kasas: CashAccountSummary[], on: boolean) =>
     setSelected((current) => {
       const next = new Set(current);
@@ -390,7 +399,7 @@ function UserManagePanel({
         const access = await fetch("/api/workspace-access", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ cashAccountIds: accounts.map((a) => a.id), grants: { [String(saved.id)]: [...selected] } }),
+          body: JSON.stringify({ cashAccountIds: accounts.map((a) => a.id), grants: { [String(saved.id)]: [...selected] }, writers: { [String(saved.id)]: [...fullKasas] } }),
         });
         if (!access.ok) {
           const accessBody = await access.json().catch(() => ({}));
@@ -505,10 +514,18 @@ function UserManagePanel({
                           {w.kasas.map((a) => {
                             const owner = userId != null && a.ownerUserId === userId;
                             return (
-                              <label key={a.id} className="userManageKasa" title={owner ? tx(language, "kasa sahibi — her zaman erişebilir", "kasa owner — always has access", "xwedîyê qaseyê — her tim gihîştin heye") : undefined}>
-                                <input type="checkbox" checked={isOn(a)} disabled={owner} onChange={(e) => toggleKasa(a.id, e.target.checked)} />
-                                {a.name}{owner ? " ★" : ""}
-                              </label>
+                              <div key={a.id} className="userManageKasa">
+                                <label title={owner ? tx(language, "kasayı açan — her zaman tam yetkili", "opened it — always has full access", "vekirî — her tim destûra tam heye") : undefined}>
+                                  <input type="checkbox" checked={isOn(a)} disabled={owner} onChange={(e) => toggleKasa(a.id, e.target.checked)} />
+                                  {a.name}{owner ? " ★" : ""}
+                                </label>
+                                {!owner && isOn(a) && (
+                                  <label className="userManageFull" title={tx(language, "Kasayı kendisi açmış gibi kullanır; kapalıysa yalnızca görür", "Uses it as if they had opened it; otherwise view only", "Wek ku wî vekiribe bi kar tîne; girtî be tenê dibîne")}>
+                                    <input type="checkbox" checked={fullKasas.has(a.id)} onChange={(e) => toggleFull(a.id, e.target.checked)} />
+                                    {tx(language, "Tam yetki", "Full access", "Destûra tam")}
+                                  </label>
+                                )}
+                              </div>
                             );
                           })}
                         </div>

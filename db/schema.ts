@@ -106,13 +106,13 @@ export const cashAccounts = pgTable("cash_accounts", {
 });
 
 // Grants: presence of a row = that user can see this kasa (and its
-// linked income/expense records); canWrite also lets them add, edit and delete
-// its income/expense records. Super admins bypass this table entirely
+// linked income/expense records); canWrite gives them full access, as if
+// they had opened the kasa themselves. Super admins bypass this table entirely
 // (see requireCashAccountAccess in app/api/_lib/cash-access.ts).
 export const cashAccountAccess = pgTable("cash_account_access", {
   cashAccountId: integer("cash_account_id").notNull().references(() => cashAccounts.id, { onDelete: "cascade" }),
   userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  // "Kayıt da yapabilir": kapalıysa paylaşım yalnız görüntülemedir.
+  // "Tam yetki": kapalıysa paylaşım yalnız görüntülemedir.
   canWrite: boolean("can_write").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [

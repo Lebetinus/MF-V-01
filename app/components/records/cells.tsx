@@ -1,6 +1,6 @@
 "use client";
 
-import type { RecordRights } from "../../lib/kasaAccess";
+import type { CanEditRecord } from "../../lib/kasaAccess";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { PersonChip } from "../shared";
 import { debtPairOfRecord } from "../../lib/debts";
@@ -25,7 +25,7 @@ export type RecordCellContext = {
   kind: RecordsView;
   readOnly: boolean;
   // Kullanıcının kayda göre hakları: düzenleme/silme düğmeleri yetkisi olmayan kayıtta görünmez.
-  rights: RecordRights;
+  canEditRecord: CanEditRecord;
   allRecords: RecordItem[];
   cashAccounts: CashAccountSummary[];
   sections: KasaSection[];
@@ -135,7 +135,7 @@ export function renderCell(
   const {
     language,
     readOnly,
-    rights,
+    canEditRecord,
     allRecords,
     cashAccounts,
     sections,
@@ -309,13 +309,13 @@ export function renderCell(
           )}
           {!readOnly && (
             <>
-              {rights.edit(x) && (
+              {canEditRecord(x) && (
                 <button className="icon edit" title={tx(language, "Düzenle", "Edit", "Biguherîne")} onClick={() => onEdit(x)}>
                   ✎
                 </button>
               )}
               {/* Kasa aktarımı ve döviz bozdurma kayıtları çift yaşar; benzeri kendi pencerelerinden yapılır. */}
-              {onCopy && !ctx.isTransfer && !x.fxRole && rights.record(x) && (
+              {onCopy && !ctx.isTransfer && !x.fxRole && canEditRecord(x) && (
                 <button
                   type="button"
                   className="icon copyLike"
@@ -326,7 +326,7 @@ export function renderCell(
                   ⧉
                 </button>
               )}
-              {onDebtMark && x.cashAccountId != null && !ctx.isTransfer && !x.fxRole && rights.manage(x) && (
+              {onDebtMark && x.cashAccountId != null && !ctx.isTransfer && !x.fxRole && canEditRecord(x) && (
                 <button
                   type="button"
                   className={`icon debtMark${x.debtRole ? " on" : ""}`}
@@ -342,7 +342,7 @@ export function renderCell(
                   ⇄
                 </button>
               )}
-              {rights.edit(x) && (
+              {canEditRecord(x) && (
                 <button
                   className="icon delete"
                   title={tx(language, "Sil", "Delete", "Jêbirin")}

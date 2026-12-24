@@ -84,9 +84,8 @@ export const POST = withErrorHandling(async (request: Request) => {
   const db = getDb();
 
   const result = await db.transaction(async (tx) => {
-    // Sending money out of a kasa is a write — only its owner (or a super
-    // admin) may initiate a transfer from it, not just anyone it was shared
-    // with for viewing.
+    // Sending money out of a kasa is a write — only someone with full access
+    // to it may initiate a transfer, not anyone it was shared with for viewing.
     if (!(await canWriteCashAccount(session.user, payload.fromCashAccountId, tx))) {
       return { forbidden: true as const };
     }

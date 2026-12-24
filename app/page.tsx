@@ -5,7 +5,7 @@ import { LanguageSetup, Login } from "./components/Login";
 import { ProfileModal } from "./components/ProfileModal";
 import { Dashboard } from "./components/Dashboard";
 import { Records } from "./components/Records";
-import { recordRights } from "./lib/kasaAccess";
+import { recordEditCheck } from "./lib/kasaAccess";
 import { RecordModal } from "./components/records/RecordModal";
 import { DebtMarkModal } from "./components/DebtMarkModal";
 import { FxConvertModal } from "./components/FxModals";
@@ -205,7 +205,7 @@ export default function Home() {
   // (kullanıcı başına hangi kasaların görüneceği Ayarlar > Kasa Erişimi'nden belirlenir).
   const contextRecords = records;
   const contextCashAccounts = cashAccounts;
-  const rights = useMemo(() => recordRights(cashAccounts, cashTransfers), [cashAccounts, cashTransfers]);
+  const canEditRecord = useMemo(() => recordEditCheck(cashAccounts), [cashAccounts]);
   const dashboardRecords = records;
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileModal, setProfileModal] = useState(false);
@@ -392,7 +392,7 @@ export default function Home() {
   const homePage: Page = canAccess("cash") ? "cash" : (nav.find((n) => !["income", "expense", "users"].includes(n.id) && canAccess(n.id))?.id ?? "guide");
   if (signedIn && page !== homePage && !canAccess(page)) setPage(homePage);
 
-  const noRecordRight = tx(language, "Bu kasada kayıt yapma yetkiniz yok. Kasanın sahibi \"Paylaş\" penceresinden yetki verebilir.", "You are not allowed to record in this cash account. Its owner can allow it in the \"Share\" window.", "Destûra te ya tomarkirinê di vê qaseyê de tune. Xwediyê qaseyê dikare di pencereya \"Parve bike\" de destûr bide.");
+  const noRecordRight = tx(language, "Bu kasada kayıt yapma yetkiniz yok. Kasada yetkili biri \"Paylaş\" penceresinden size \"Tam yetki\" verebilir.", "You are not allowed to record in this cash account. Someone with full access can give you \"Full access\" in the \"Share\" window.", "Destûra te ya tomarkirinê di vê qaseyê de tune. Kesek destûrdar dikare di pencereya \"Parve bike\" de \"Destûra tam\" bide te.");
   async function saveRecord(next: Omit<RecordItem, "id">, id?: number) {
     markWrite();
     try {
@@ -1084,7 +1084,7 @@ export default function Home() {
               onTransfersChanged={refreshAfterCashTransfer}
               onCommentsRead={refreshUnreadCommentsCount}
               readOnly={false}
-              rights={rights}
+              canEditRecord={canEditRecord}
               notes={notes}
               exchangeRates={exchangeRates}
             />
@@ -1112,7 +1112,7 @@ export default function Home() {
               records={contextRecords}
               cashAccounts={contextCashAccounts}
               // "Kullanıcı gözüyle gör" salt okunurdur; düzenleme yalnız o türün iznine sahip olana açılır.
-              canEditRecord={(x) => !viewAs && (profile.isAdmin || profile.permissions.includes(x.kind)) && rights.edit(x)}
+              canEditRecord={(x) => !viewAs && (profile.isAdmin || profile.permissions.includes(x.kind)) && canEditRecord(x)}
               onEdit={(item) => setModal({ kind: item.kind, item })}
               onCommentsRead={refreshUnreadCommentsCount}
             />
@@ -1127,7 +1127,7 @@ export default function Home() {
               exchangeRates={exchangeRates}
               isSuperAdmin={profile.isSuperAdmin}
               goTo={goPage}
-              canEditRecord={(x) => !viewAs && (profile.isAdmin || profile.permissions.includes(x.kind)) && rights.edit(x)}
+              canEditRecord={(x) => !viewAs && (profile.isAdmin || profile.permissions.includes(x.kind)) && canEditRecord(x)}
               onEdit={(item) => setModal({ kind: item.kind, item })}
               canRename={!viewAs && (profile.isAdmin || profile.permissions.includes("expense"))}
               onRecordsChanged={() => { refreshRecords(); if (archiveLoaded) refreshArchive(); }}
@@ -1150,7 +1150,6 @@ export default function Home() {
               records={dashboardRecords}
               language={language}
               cashAccounts={contextCashAccounts}
-              isSuperAdmin={profile.isSuperAdmin}
               // "Kullanıcı gözüyle gör" salt okunurdur: borç düğmeleri gizlenir (sunucu da yazmayı reddeder).
               readOnly={Boolean(viewAs)}
               onChanged={refreshAfterCashTransfer}
@@ -1240,7 +1239,7 @@ export default function Home() {
           onOpenDebt={
             // Borç bilgisi yalnız kayıtlı, bir kasaya bağlı ve kasa aktarımı olmayan kayıtta açılır; düzenleme penceresi
             // kapanır (kaydedilmemiş değişiklikler bırakılır) ve borç penceresi açılır.
-            modal.item && modal.item.cashAccountId != null && !modal.item.fxRole && rights.manage(modal.item) && !cashTransfers.some((t) => t.fromRecordId === modal.item!.id || t.toRecordId === modal.item!.id)
+            modal.item && modal.item.cashAccountId != null && !modal.item.fxRole && canEditRecord(modal.item) && !cashTransfers.some((t) => t.fromRecordId === modal.item!.id || t.toRecordId === modal.item!.id)
               ? () => { const item = modal.item!; setModal(null); setDebtMarkFromEdit(item); }
               : undefined
           }

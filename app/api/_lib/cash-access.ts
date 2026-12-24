@@ -55,10 +55,9 @@ export async function canAccessCashAccount(
   return rows.length > 0;
 }
 
-// Whether `user` has full control of a given kasa (rename/delete it, transfer
-// money out, lend, exchange currency, share it): only the owner, or a super
-// admin. A user the kasa was shared with never passes this, even with
-// "kayıt da yapabilir" — see canRecordInCashAccount for plain records.
+// Kasa yetkisinin tek kuralı: kasada her şeyi (kayıt, aktarım, borç, döviz bozdurma, paylaşma, düzenleme, silme)
+// kasayı açan kişi, "Tam yetki" ile paylaşılan kişi ve süper admin yapabilir. Kasayı kimin açtığı ayrıca bir üstünlük
+// sağlamaz. Tam yetkisiz paylaşım yalnız görüntülemedir. Sayfa yetkileri (Gelir / Gider / Kasalar) ayrıca aranır.
 export async function canWriteCashAccount(
   user: Pick<SessionUser, "id" | "isSuperAdmin">,
   cashAccountId: number,
@@ -66,48 +65,17 @@ export async function canWriteCashAccount(
 ): Promise<boolean> {
   if (user.isSuperAdmin) return true;
   const rows = await db
-    .select({ ownerUserId: cashAccounts.ownerUserId })
+    .select({ ownerUserId: cashAccounts.ownerUserId, fullAccess: cashAccountAccess.canWrite })
     .from(cashAccounts)
+    .leftJoin(cashAccountAccess, and(eq(cashAccountAccess.cashAccountId, cashAccounts.id), eq(cashAccountAccess.userId, user.id)))
     .where(eq(cashAccounts.id, cashAccountId))
     .limit(1);
-  return rows[0]?.ownerUserId === user.id;
-}
-
-// Paylaşımda "Kayıt da yapabilir" açılmış mı (sahiplik ve süper admin bu soruya dahil değildir).
-export async function hasRecordGrant(userId: number, cashAccountId: number, db: DbClient = getDb()): Promise<boolean> {
-  const rows = await db
-    .select({ canWrite: cashAccountAccess.canWrite })
-    .from(cashAccountAccess)
-    .where(and(eq(cashAccountAccess.userId, userId), eq(cashAccountAccess.cashAccountId, cashAccountId)))
-    .limit(1);
-  return rows[0]?.canWrite === true;
-}
-
-// Kasaya gelir/gider kaydı ekleme, düzenleme ve silme: kasanın sahibi, süper admin ya da paylaşımda "Kayıt da
-// yapabilir" açılan kullanıcı. Aktarım, borç ve döviz bozdurma başka kayıtları / kasaları da değiştirdiği için
-// yalnız canWriteCashAccount'a (sahip) açıktır. Sayfa yetkisi (Gelir / Gider) ayrıca aranır.
-export async function canRecordInCashAccount(
-  user: Pick<SessionUser, "id" | "isSuperAdmin">,
-  cashAccountId: number,
-  db: DbClient = getDb(),
-): Promise<boolean> {
-  return (await canWriteCashAccount(user, cashAccountId, db)) || (await hasRecordGrant(user.id, cashAccountId, db));
-}
-
-// Whether `user` may manage sharing (grant/revoke view access, or toggle
-// dashboard-share) for a given kasa: only its owner, or a super admin. A user
-// a kasa was shared with can see it but cannot share it on to anyone else.
-export async function canManageCashAccountAccess(
-  user: Pick<SessionUser, "id" | "isSuperAdmin">,
-  cashAccountId: number,
-  db: DbClient = getDb(),
-): Promise<boolean> {
-  return canWriteCashAccount(user, cashAccountId, db);
+  return rows[0]?.ownerUserId === user.id || rows[0]?.fullAccess === true;
 }
 
 // Ensures the given user can see their own newly-created kasa immediately
 // (owner is implicitly granted, matching "kendi kasasını oluşturabilir").
-// `canWrite` verilmezse var olan paylaşımın kayıt yetkisi değişmez (yeni paylaşım yalnız görüntüleme olur).
+// `canWrite` = "Tam yetki"; verilmezse var olan paylaşımın yetkisi değişmez (yeni paylaşım yalnız görüntüleme olur).
 export async function grantCashAccountAccess(cashAccountId: number, userId: number, db: DbClient = getDb(), canWrite?: boolean): Promise<void> {
   const insert = db.insert(cashAccountAccess).values({ cashAccountId, userId, canWrite: canWrite ?? false });
   if (canWrite === undefined) await insert.onConflictDoNothing();
@@ -115,7 +83,7 @@ export async function grantCashAccountAccess(cashAccountId: number, userId: numb
 }
 
 // Bir kullanıcının görebildiği kasaları topluca belirler (`scope` verilirse yalnız o kasalar içinde). Kalan
-// paylaşımların kayıt yetkisi korunur; `writable` verilirse yetki ona göre yeniden yazılır.
+// paylaşımların tam yetkisi korunur; `writable` verilirse yetki ona göre yeniden yazılır.
 export async function replaceCashAccountAccess(
   userId: number,
   visible: number[],
@@ -145,7 +113,7 @@ export async function revokeCashAccountAccess(cashAccountId: number, userId: num
     .where(and(eq(cashAccountAccess.cashAccountId, cashAccountId), eq(cashAccountAccess.userId, userId)));
 }
 
-// Owner-controlled opt-in for Ayarlar > Görüntüle (see cashAccounts.dashboardShareEnabled).
+// Opt-in (kasada tam yetkisi olanlar değiştirir) for Ayarlar > Görüntüle (see cashAccounts.dashboardShareEnabled).
 export async function setDashboardShareEnabled(cashAccountId: number, enabled: boolean, db: DbClient = getDb()): Promise<void> {
   await db.update(cashAccounts).set({ dashboardShareEnabled: enabled, updatedAt: new Date() }).where(eq(cashAccounts.id, cashAccountId));
 }

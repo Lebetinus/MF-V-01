@@ -20,23 +20,22 @@ function sharingByKasa(rows: { cashAccountId: number; userId: number; canWrite: 
   }
   return map;
 }
-// Kasanın paylaşım bilgisi ve oturumdaki kullanıcının o kasadaki hakları: canManage = sahip / süper admin,
-// canRecord = gelir/gider kaydı yapabilir (paylaşımda "Kayıt da yapabilir" açılanlar dahil).
+// Kasanın paylaşım bilgisi ve oturumdaki kullanıcının o kasadaki hakkı: canManage = her şeyi yapabilir
+// (kasayı açan, "Tam yetki" verilen ya da süper admin); değilse yalnız görür. Bkz. canWriteCashAccount.
 function sharingOf(row: { id: number; ownerUserId: number | null }, sharing: Sharing, user: { id: number; isSuperAdmin: boolean }) {
   const { users: sharedWithUserIds, writers: writerUserIds } = sharing.get(row.id) ?? { users: [], writers: [] };
   const isOwner = row.ownerUserId === user.id;
-  const canManage = isOwner || user.isSuperAdmin;
-  return { isOwner, canManage, canRecord: canManage || writerUserIds.includes(user.id), sharedWithUserIds, writerUserIds };
+  return { isOwner, canManage: isOwner || user.isSuperAdmin || writerUserIds.includes(user.id), sharedWithUserIds, writerUserIds };
 }
 
 // GET /api/cash-accounts — kasa listesi.
 // - Süper admin: hepsi, sahibi ve kaç kullanıcıyla paylaşıldığı bilgisiyle
 //   (Ayarlar > Kasa Erişimi panosu bu uçtan besleniyor).
-// - Diğerleri: yalnız kendi erişebildikleri kasalar. `isOwner` ve
+// - Diğerleri: yalnız kendi erişebildikleri kasalar. `canManage` ve
 //   `sharedWithUserIds` de eklenir ki Kasalar sayfasındaki "Paylaş" düğmesi
-//   (sahibi olduğu kasalar için) client tarafında ayrı bir istek atmadan
+//   (tam yetkili olduğu kasalar için) client tarafında ayrı bir istek atmadan
 //   hangi kasaları yönetebileceğini bilsin — asıl yetki denetimi yine
-//   canManageCashAccountAccess'te, sunucu tarafında yapılıyor.
+//   canWriteCashAccount'ta, sunucu tarafında yapılıyor.
 export const GET = withErrorHandling(async (request: Request) => {
   const session = await requireSession(request);
   if ("response" in session) return session.response;

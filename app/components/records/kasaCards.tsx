@@ -135,7 +135,7 @@ export function renderGroupTooltip(g: CardGroup, matchingAccount: CashAccountSum
 // gizliyorduk, ekran dar olmasa bile. Artık tüm kartlar render ediliyor;
 // dar ekranda tarayıcı bunları kendiliğinden alt satıra sarar.
 export function renderKasaCard(g: CardGroup, tone: { background: string; borderColor: string } | undefined, c: KasaCardContext) {
-  const { language, readOnly, isSuperAdmin, cashAccounts, allRecords, source, setSource, setActiveKasa, setShareTarget, setTransferTarget } = c;
+  const { language, readOnly, cashAccounts, allRecords, source, setSource, setActiveKasa, setShareTarget, setTransferTarget } = c;
   const matchingAccount = cashAccounts.find((a) => a.name === g.name);
   return (
     <div className="groupCard" key={g.name}>
@@ -155,7 +155,7 @@ export function renderKasaCard(g: CardGroup, tone: { background: string; borderC
           <span className="out">↘ <MoneyList by={g.totalOutByCurrency} /></span>
         </span>
       </button>
-      {!readOnly && source === g.name && matchingAccount && (matchingAccount.isOwner || isSuperAdmin) && (
+      {!readOnly && source === g.name && matchingAccount && matchingAccount.canManage && (
         <button
           className="cashEditIcon"
           title={tx(language, "Kasalar arası aktarım", "Transfer to another cash account", "Veguhastin bo qaseyeke din")}
@@ -165,7 +165,7 @@ export function renderKasaCard(g: CardGroup, tone: { background: string; borderC
           ⇄
         </button>
       )}
-      {!readOnly && source === g.name && matchingAccount && (matchingAccount.isOwner || isSuperAdmin) && (
+      {!readOnly && source === g.name && matchingAccount && matchingAccount.canManage && (
         <button
           className="cashEditIcon"
           title={tx(language, "Kasayı Paylaş", "Share Kasa", "Qaseyê Parve Bike")}
