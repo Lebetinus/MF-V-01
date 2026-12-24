@@ -1,5 +1,6 @@
 "use client";
 
+import type { RecordRights } from "../../lib/kasaAccess";
 import { PersonChip } from "../shared";
 import { tx, localizeData } from "../../lib/i18n";
 import { date } from "../../lib/finance";
@@ -13,6 +14,7 @@ export type LatestPanelContext = {
   kind: RecordsView;
   kasaSplitActive: boolean;
   readOnly: boolean;
+  rights: RecordRights;
   records: RecordItem[];
   rows: RecordItem[];
   notes: FinanceNote[];
@@ -24,7 +26,7 @@ export type LatestPanelContext = {
 };
 
 export function renderLatestPanel(c: LatestPanelContext) {
-  const { language, kind, kasaSplitActive, readOnly, records, rows, notes, viewTarget, setViewTarget, onEdit, setCommentTarget, setDetailViewTarget } = c;
+  const { language, kind, kasaSplitActive, readOnly, rights, records, rows, notes, viewTarget, setViewTarget, onEdit, setCommentTarget, setDetailViewTarget } = c;
   const latestRows = [...records]
     .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
     .slice(0, 3);
@@ -49,7 +51,7 @@ export function renderLatestPanel(c: LatestPanelContext) {
           inline
           language={language}
           record={viewTarget}
-          canEdit={!readOnly}
+          canEdit={!readOnly && rights.edit(viewTarget)}
           onClose={() => setViewTarget(null)}
           onEdit={() => { const item = viewTarget; setViewTarget(null); onEdit(item); }}
           onMessages={() => { const item = viewTarget; setViewTarget(null); setCommentTarget(item); }}

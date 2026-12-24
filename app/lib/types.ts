@@ -175,7 +175,13 @@ export type CashAccountSummary = {
   ownerName?: string | null;
   createdAt?: string;
   isOwner: boolean;
+  // Oturumdaki kullanıcının hakları: canManage = sahibi / süper admin; canRecord = gelir/gider kaydı yapabilir
+  // (paylaşımda "Kayıt da yapabilir" açılanlar dahil).
+  canManage: boolean;
+  canRecord: boolean;
   sharedWithUserIds: number[];
+  // Paylaşılanlardan kayıt da yapabilenler.
+  writerUserIds: number[];
   // Kasanın çalışma alanı ya da bölümü (kasa_sections, scope=cash).
   sectionId?: number | null;
   // Kasa Kontrol Merkezi: elle sıralama (küçük olan önce; 0 = sıralanmamış).

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb } from "../../../../../db";
 import { cashAccountAccess, cashAccounts, users } from "../../../../../db/schema";
 import { requireSuperAdmin } from "../../../_lib/auth";
+import { replaceCashAccountAccess } from "../../../_lib/cash-access";
 import { json, withErrorHandling } from "../../../_lib/http";
 import { parseBody } from "../../../_lib/validate";
 
@@ -42,8 +43,7 @@ export const PUT = withErrorHandling<{ params: Promise<{ id: string }> }>(async 
   const valid = new Set(existingKasas.map((k) => k.id));
 
   await db.transaction(async (tx) => {
-    await tx.delete(cashAccountAccess).where(eq(cashAccountAccess.userId, userId));
-    if (valid.size) await tx.insert(cashAccountAccess).values([...valid].map((cashAccountId) => ({ cashAccountId, userId })));
+    await replaceCashAccountAccess(userId, [...valid], tx);
   });
   return json({ ok: true, count: valid.size });
 });

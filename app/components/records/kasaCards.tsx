@@ -32,7 +32,7 @@ export function renderKasaActions(name: string, selected: boolean, c: KasaCardCo
   const { language, readOnly, isSuperAdmin, cashAccounts, setKasaEditTarget, setAccessTarget, setKasaMoveTarget, setKasaDeleteTarget } = c;
   if (!selected || readOnly) return null;
   const account = cashAccounts.find((a) => a.name === name);
-  if (!account) return null;
+  if (!account?.canManage) return null;
   return (
     <span className="kasaActions">
       <button type="button" title={tx(language, "Kasayı Düzenle", "Edit Cash Account", "Qaseyê Biguherîne")} aria-label={tx(language, "Kasayı Düzenle", "Edit Cash Account", "Qaseyê Biguherîne")} onClick={() => setKasaEditTarget(account)}>✎</button>

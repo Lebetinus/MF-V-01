@@ -53,9 +53,9 @@ export function Guide({ language }: { language: Language }) {
           <p>
             {tx(
               language,
-              "Bir kasaya tıkladığınızda o kasanın toplam gelir/gider dökümünü ve bakiyesini görürsünüz. Kasalar > Paylaş ile kendi kasanızı başka bir kullanıcıyla salt-okunur paylaşabilirsiniz; sizinle paylaşılan bir kasayı başkasıyla paylaşamazsınız.",
-              "Clicking a kasa shows its full income/expense breakdown and balance. Use Kasalar > Share to give another user read-only access to your own cash account; a cash account shared with you cannot be shared on.",
-              "Dema hûn li qasekê bitikînin, tevahiya dahat/mesref û bakiya wê xuya dike. Bi Qase > Parve Bike hûn dikarin qaseya xwe bi bikarhênerekî din re tenê-xwendinê parve bikin; qaseyek ku bi we re hatiye parvekirin nayê parvekirin.",
+              "Bir kasaya tıkladığınızda o kasanın toplam gelir/gider dökümünü ve bakiyesini görürsünüz. Kasalar > Paylaş ile kendi kasanızı başka bir kullanıcıyla paylaşabilirsiniz: kişi kasayı yalnızca görür; \"Kayıt da yapabilir\" açılırsa gelir ve gider de ekleyip düzenleyebilir ve silebilir. Aktarım, borç ve döviz bozdurma kasanın sahibinde kalır; sizinle paylaşılan bir kasayı başkasıyla paylaşamazsınız.",
+              "Clicking a kasa shows its full income/expense breakdown and balance. Use Kasalar > Share to share your own cash account with another user: they can only view it, or with \"Can also record\" also add, edit and delete its income and expenses. Transfers, debts and currency exchange stay with the owner; a cash account shared with you cannot be shared on.",
+              "Dema hûn li qasekê bitikînin, tevahiya dahat/mesref û bakiya wê xuya dike. Bi Qase > Parve Bike hûn dikarin qaseya xwe bi bikarhênerekî din re parve bikin: ew qaseyê tenê dibîne; bi \"Dikare tomar jî bike\" dikare dahat û mesrefan jî zêde bike, biguherîne û jê bibe. Veguhastin, deyn û guherandina dirav yên xwedî ne; qaseyek ku bi we re hatiye parvekirin nayê parvekirin.",
             )}
           </p>
         </>

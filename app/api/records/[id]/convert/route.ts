@@ -3,7 +3,7 @@ import { getDb } from "../../../../../db";
 import { archive, records } from "../../../../../db/schema";
 import { requireSession } from "../../../_lib/auth";
 import { json, withErrorHandling } from "../../../_lib/http";
-import { canWriteCashAccount } from "../../../_lib/cash-access";
+import { canRecordInCashAccount } from "../../../_lib/cash-access";
 import { formatAmount, logActivity } from "../../../_lib/activity";
 import { toClientArchiveItem } from "../../../_lib/archive";
 import { convertRecord, fxRateLabel, revertConversion, specialRecordReason } from "../../../_lib/fx";
@@ -25,7 +25,7 @@ async function loadWritable(request: Request, params: Context["params"]) {
   const old = (await db.select().from(records).where(eq(records.id, id)).limit(1))[0];
   if (!old) return { response: json({ error: "Record not found" }, { status: 404 }) };
   if (!user.isAdmin && !user.permissions.includes(old.kind as Kind)) return { response: json({ error: "Forbidden" }, { status: 403 }) };
-  if (old.cashAccountId !== null && !(await canWriteCashAccount(user, old.cashAccountId, db))) {
+  if (old.cashAccountId !== null && !(await canRecordInCashAccount(user, old.cashAccountId, db))) {
     return { response: json({ error: "Forbidden" }, { status: 403 }) };
   }
   return { user, db, old };

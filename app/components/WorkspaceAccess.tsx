@@ -40,6 +40,9 @@ export function WorkspaceAccessModal({
   const parentChoices = workspaceOptions(sections).filter((o) => section && o.key !== `sec-${section.id}` && !sections.some((x) => `sec-${x.id}` === o.key && x.parentKey));
   const [people, setPeople] = useState<AccessUser[]>([]);
   const [grants, setGrants] = useState<Record<string, Set<number>>>({});
+  // Kayıt da yapabilenler; yalnız tek kasa açıkken düzenlenir, çok kasalı tabloda var olan yetkiler korunur.
+  const [writers, setWriters] = useState<Record<string, Set<number>>>({});
+  const single = kasas.length === 1 ? kasas[0] : null;
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -54,10 +57,11 @@ export function WorkspaceAccessModal({
     }
     fetch(`/api/workspace-access?cashAccountIds=${idsKey}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d: { users: AccessUser[]; grants: Record<string, number[]> }) => {
+      .then((d: { users: AccessUser[]; grants: Record<string, number[]>; writers?: Record<string, number[]> }) => {
         if (cancelled) return;
         setPeople(d.users);
         setGrants(Object.fromEntries(d.users.map((u) => [String(u.id), new Set(d.grants[String(u.id)] ?? [])])));
+        setWriters(Object.fromEntries(d.users.map((u) => [String(u.id), new Set(d.writers?.[String(u.id)] ?? [])])));
       })
       .catch(() => {
         if (!cancelled) setError(tx(language, "Kullanıcı listesi alınamadı.", "Could not load the user list.", "Lîsteya bikarhêneran nehat girtin."));
@@ -73,6 +77,14 @@ export function WorkspaceAccessModal({
   const isOwner = (userId: number, kasa: AccessKasa) => kasa.ownerUserId === userId;
   function toggle(userId: number, kasaId: number) {
     setGrants((prev) => {
+      const next = new Set(prev[String(userId)] ?? []);
+      if (next.has(kasaId)) next.delete(kasaId);
+      else next.add(kasaId);
+      return { ...prev, [String(userId)]: next };
+    });
+  }
+  function toggleWriter(userId: number, kasaId: number) {
+    setWriters((prev) => {
       const next = new Set(prev[String(userId)] ?? []);
       if (next.has(kasaId)) next.delete(kasaId);
       else next.add(kasaId);
@@ -114,6 +126,7 @@ export function WorkspaceAccessModal({
           body: JSON.stringify({
             cashAccountIds: kasas.map((k) => k.id),
             grants: Object.fromEntries(Object.entries(grants).map(([id, set]) => [id, [...set]])),
+            ...(single ? { writers: Object.fromEntries(Object.entries(writers).map(([id, set]) => [id, [...set]])) } : {}),
           }),
         });
         if (!response.ok) {
@@ -175,8 +188,9 @@ export function WorkspaceAccessModal({
                     <th>{tx(language, "Kullanıcı", "User", "Bikarhêner")}</th>
                     {kasas.length > 1 && <th>{tx(language, "Tümü", "All", "Hemû")}</th>}
                     {kasas.map((k) => (
-                      <th key={k.id} title={k.name}>{k.name}</th>
+                      <th key={k.id} title={k.name}>{single ? tx(language, "Görebilir", "Can view", "Dikare bibîne") : k.name}</th>
                     ))}
+                    {single && <th>{tx(language, "Kayıt da yapabilir", "Can also record", "Dikare tomar jî bike")}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -199,6 +213,17 @@ export function WorkspaceAccessModal({
                             <input type="checkbox" checked={set.has(k.id)} disabled={isOwner(u.id, k)} onChange={() => toggle(u.id, k.id)} />
                           </td>
                         ))}
+                        {single && (
+                          <td>
+                            <input
+                              type="checkbox"
+                              aria-label={tx(language, "Kayıt da yapabilir", "Can also record", "Dikare tomar jî bike")}
+                              checked={isOwner(u.id, single) || (set.has(single.id) && (writers[String(u.id)]?.has(single.id) ?? false))}
+                              disabled={isOwner(u.id, single) || !set.has(single.id)}
+                              onChange={() => toggleWriter(u.id, single.id)}
+                            />
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -212,6 +237,9 @@ export function WorkspaceAccessModal({
             </div>
           )}
           <small className="kasaManageHint">{tx(language, "Yöneticiler her kasayı görür; kasanın sahibi kendi kasasını her zaman görür.", "Administrators see every cash account; an owner always sees their own.", "Rêvebir hemû qaseyan dibînin; xwediyê qaseyê her dem qaseya xwe dibîne.")}</small>
+          {kasas.length > 1 && (
+            <small className="kasaManageHint">{tx(language, "Buradaki işaretler yalnızca görme iznidir. Kayıt yetkisi kasanın \"Paylaş\" penceresinden verilir; verilmiş yetkiler korunur.", "Checks here only grant viewing. Permission to record is given in the cash account's \"Share\" window; permissions already given are kept.", "Nîşanên li vir tenê destûra dîtinê ne. Destûra tomarkirinê di pencereya \"Parve bike\" ya qaseyê de tê dayîn; destûrên heyî têne parastin.")}</small>
+          )}
           {error && <p className="kasaManageError">{error}</p>}
         </div>
         <div className="modalActions">

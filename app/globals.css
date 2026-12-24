@@ -404,8 +404,25 @@ header > h1 {
   color: var(--muted);
   margin-top: 3px;
 }
-.dashboardShareOption {
+.modal .dashboardShareOption {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
   margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background: #f7f9fc;
+  font-size: 12px;
+}
+.modal .dashboardShareOption input {
+  width: auto;
+  flex: none;
+  margin-top: 2px;
+}
+.dashboardShareOption small {
+  display: block;
 }
 .tagRow {
   display: flex;
@@ -2939,6 +2956,45 @@ body.noSelectDragging { user-select: none; }
 }
 .userPermissionOption input {
   width: auto;
+}
+/* Kasayı Paylaş: kişi başına bir satır; solda görme izni, sağda "Kayıt da yapabilir". */
+.shareHint {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.shareList {
+  display: grid;
+  gap: 6px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.shareRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.shareRow label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #404b5c;
+  cursor: pointer;
+}
+.shareRow input {
+  width: auto;
+}
+.shareRow .shareWrite {
+  color: #274b82;
 }
 .formWarning {
   color: #c94b4b;

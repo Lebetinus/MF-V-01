@@ -17,7 +17,7 @@ export function ShareKasaModal({
   language: Language;
   account: CashAccountSummary;
   users: UserAccount[];
-  onToggle: (userId: number, grant: boolean) => void;
+  onToggle: (userId: number, grant: boolean, canWrite?: boolean) => void;
   busyKey: string | null;
   onToggleDashboardShare: (enabled: boolean) => void;
   dashboardShareBusy: boolean;
@@ -35,21 +35,42 @@ export function ShareKasaModal({
             ×
           </button>
         </div>
-        <div className="userPermissionOptions">
+        <p className="shareHint">
+          {tx(
+            language,
+            "İşaretlediğiniz kişi kasayı yalnızca görür. \"Kayıt da yapabilir\" açılırsa gelir ve gider ekleyebilir, düzenleyebilir ve silebilir. Aktarım, borç, döviz bozdurma ve kasa ayarları hep kasanın sahibinde kalır.",
+            "A checked user can only view the cash account. With \"Can also record\" they can add, edit and delete income and expenses. Transfers, debts, currency exchange and account settings always stay with the owner.",
+            "Kesê nîşankirî qaseyê tenê dibîne. Bi \"Dikare tomar jî bike\" ew dikare dahat û mesrefan zêde bike, biguherîne û jê bibe. Veguhastin, deyn, guherandina dirav û mîhengên qaseyê her tim yên xwedî ne.",
+          )}
+        </p>
+        <div className="shareList">
           {users.map((u) => {
             const key = `${account.id}-${u.id}`;
             const shared = account.sharedWithUserIds.includes(u.id);
             const isOwner = account.ownerUserId === u.id;
             return (
-              <label key={u.id} className="userPermissionOption">
-                <input
-                  type="checkbox"
-                  checked={shared || isOwner}
-                  disabled={isOwner || busyKey === key}
-                  onChange={(e) => onToggle(u.id, e.target.checked)}
-                />
-                {u.name} {isOwner ? `(${tx(language, "sahibi", "owner", "xwedî")})` : ""}
-              </label>
+              <div key={u.id} className="shareRow">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={shared || isOwner}
+                    disabled={isOwner || busyKey === key}
+                    onChange={(e) => onToggle(u.id, e.target.checked)}
+                  />
+                  {u.name} {isOwner ? `(${tx(language, "sahibi", "owner", "xwedî")})` : ""}
+                </label>
+                {shared && !isOwner && (
+                  <label className="shareWrite">
+                    <input
+                      type="checkbox"
+                      checked={account.writerUserIds.includes(u.id)}
+                      disabled={busyKey === key}
+                      onChange={(e) => onToggle(u.id, true, e.target.checked)}
+                    />
+                    {tx(language, "Kayıt da yapabilir", "Can also record", "Dikare tomar jî bike")}
+                  </label>
+                )}
+              </div>
             );
           })}
         </div>

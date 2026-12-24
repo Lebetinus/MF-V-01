@@ -308,7 +308,7 @@ export function RecordModal({
     return rfWsOptions.find((o) => o.key === key)?.label || noWorkspaceLabel(language);
   };
   const kasaGroups = (() => {
-    const names = [...new Set([...cashAccounts.map((a) => a.name), form.cashAccount || ""].filter(Boolean))];
+    const names = [...new Set([...cashAccounts.filter((a) => a.canRecord).map((a) => a.name), form.cashAccount || ""].filter(Boolean))];
     const map = new Map<string, string[]>();
     for (const n of names) { const g = rfWsOf(n); map.set(g, [...(map.get(g) ?? []), n]); }
     const order = rfWsOptions.map((o) => o.label);

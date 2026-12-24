@@ -7,7 +7,8 @@ import { canManageCashAccountAccess, grantCashAccountAccess, revokeCashAccountAc
 import { json, withErrorHandling } from "../../../_lib/http";
 import { parseBody } from "../../../_lib/validate";
 
-const accessBodySchema = z.object({ userId: z.number().int().positive() });
+// canWrite: "Kayıt da yapabilir". Gönderilmezse var olan yetki değişmez.
+const accessBodySchema = z.object({ userId: z.number().int().positive(), canWrite: z.boolean().optional() });
 
 async function requireManageableKasa(request: Request, idParam: string) {
   const session = await requireSession(request);
@@ -29,7 +30,7 @@ export const POST = withErrorHandling<{ params: Promise<{ id: string }> }>(async
   const parsed = await parseBody(request, accessBodySchema);
   if ("response" in parsed) return parsed.response;
 
-  await grantCashAccountAccess(gate.id, parsed.data.userId, gate.db);
+  await grantCashAccountAccess(gate.id, parsed.data.userId, gate.db, parsed.data.canWrite);
   return json({ ok: true }, { status: 201 });
 });
 

@@ -745,6 +745,95 @@ test("cash accounts: only the owner shares a kasa; a user it was shared with can
   }
 });
 
+test("cash accounts: a shared user records only when the owner allows it, and never touches linked records or the kasa itself", async () => {
+  const make = async (suffix) => {
+    const res = await call("POST", "/api/users", {
+      cookie: adminCookie,
+      body: { username: `${RUN_TAG}_${suffix}`, password: "ApiTest1234", name: suffix, roleLabel: "Test", isAdmin: false, permissions: ["cash", "income", "expense"] },
+    });
+    assert.equal(res.status, 201);
+    const cookie = (await call("POST", "/api/auth/login", { body: { username: `${RUN_TAG}_${suffix}`, password: "ApiTest1234" } })).cookie;
+    return { id: res.json.user.id, cookie };
+  };
+  const owner = await make("recOwner");
+  const writer = await make("recWriter");
+  const kasaName = `${RUN_TAG}_recKasa`;
+  const newKasa = async (user, name) => {
+    const res = await call("POST", "/api/cash-accounts", { cookie: user.cookie, body: { sectionId: testWsId, name } });
+    assert.equal(res.status, 201);
+    extraKasaIds.push(res.json.cashAccount.id);
+    return res.json.cashAccount.id;
+  };
+  const kasaId = await newKasa(owner, kasaName);
+  const otherId = await newKasa(owner, `${RUN_TAG}_recOther`);
+  const body = (extra = {}) => ({ kind: "expense", date: "2026-05-01", source: "Yetki testi", amount: 10, currency: "USD", cashAccount: kasaName, ...extra });
+  const add = (user, extra) => call("POST", "/api/records", { cookie: user.cookie, body: body(extra) });
+  const remove = (user, id) => call("DELETE", `/api/records/${id}?reason=yetki-testi`, { cookie: user.cookie });
+  const share = (extra) => call("POST", `/api/cash-accounts/${kasaId}/access`, { cookie: owner.cookie, body: { userId: writer.id, ...extra } });
+  const view = async (user) => (await call("GET", "/api/cash-accounts", { cookie: user.cookie })).json.cashAccounts.find((a) => a.id === kasaId);
+  try {
+    const own = await add(owner);
+    assert.equal(own.status, 201);
+    const ownId = own.json.record.id;
+
+    // Paylaşım varsayılan olarak yalnız görüntülemedir.
+    assert.equal((await share()).status, 201);
+    assert.deepEqual([(await view(writer)).canRecord, (await view(writer)).canManage], [false, false]);
+    assert.equal((await add(writer)).status, 403);
+    assert.equal((await call("PUT", `/api/records/${ownId}`, { cookie: writer.cookie, body: { note: "x" } })).status, 403);
+    assert.equal((await remove(writer, ownId)).status, 403);
+    // Kendine yetki veremez.
+    assert.equal((await call("POST", `/api/cash-accounts/${kasaId}/access`, { cookie: writer.cookie, body: { userId: writer.id, canWrite: true } })).status, 403);
+
+    // "Kayıt da yapabilir": ekler, düzenler, siler; kasayı yönetemez.
+    assert.equal((await share({ canWrite: true })).status, 201);
+    assert.deepEqual([(await view(writer)).canRecord, (await view(writer)).canManage], [true, false]);
+    assert.deepEqual((await view(owner)).writerUserIds, [writer.id]);
+    const added = await add(writer);
+    assert.equal(added.status, 201);
+    assert.equal(added.json.record.cashAccountId, kasaId);
+    const edited = await call("PUT", `/api/records/${ownId}`, { cookie: writer.cookie, body: { note: "düzeltildi", cashAccount: kasaName } });
+    assert.equal(edited.status, 200);
+    assert.equal(edited.json.record.cashAccountId, kasaId);
+    // Yetkisi olmadığı başka bir kasaya taşıyamaz.
+    assert.equal((await call("PUT", `/api/records/${ownId}`, { cookie: writer.cookie, body: { cashAccount: `${RUN_TAG}_recOther` } })).status, 403);
+    assert.equal((await remove(writer, added.json.record.id)).status, 200);
+    assert.equal((await call("PUT", `/api/cash-accounts/${kasaId}`, { cookie: writer.cookie, body: { name: `${kasaName}2` } })).status, 403);
+    assert.equal((await call("DELETE", `/api/cash-accounts/${kasaId}`, { cookie: writer.cookie, body: { password: "ApiTest1234", reason: "yetki testi" } })).status, 403);
+    assert.equal((await call("POST", "/api/cash-transfers", { cookie: writer.cookie, body: { fromCashAccountId: kasaId, toCashAccountId: otherId, amount: 1, currency: "USD", date: "2026-05-02", recipientPerson: "x" } })).status, 403);
+
+    // Aktarım kaydı öteki kasayı da değiştirir: yalnız sahibi düzenler / siler.
+    const transfer = await call("POST", "/api/cash-transfers", { cookie: owner.cookie, body: { fromCashAccountId: kasaId, toCashAccountId: otherId, amount: 1, currency: "USD", date: "2026-05-02", recipientPerson: "x" } });
+    assert.equal(transfer.status, 201);
+    const leg = (await call("GET", "/api/records", { cookie: owner.cookie })).json.records.find((r) => r.cashAccountId === kasaId && r.source === "Kasa Aktarımı");
+    assert.ok(leg);
+    assert.equal((await call("PUT", `/api/records/${leg.id}`, { cookie: writer.cookie, body: { note: "x" } })).status, 403);
+    assert.equal((await remove(writer, leg.id)).status, 403);
+    // Borca çevirme de sahibindedir.
+    assert.equal((await call("POST", `/api/records/${ownId}/debt`, { cookie: writer.cookie, body: { party: "Dış kasa" } })).status, 403);
+
+    // Toplu "Kimler görebilir?" kaydı verilmiş yetkiyi bozmaz; writers gönderilirse değiştirir.
+    const bulk = (extra) => call("PUT", "/api/workspace-access", { cookie: adminCookie, body: { cashAccountIds: [kasaId, otherId], grants: { [writer.id]: [kasaId, otherId] }, ...extra } });
+    assert.equal((await bulk()).status, 200);
+    assert.equal((await view(writer)).canRecord, true);
+    assert.deepEqual((await call("GET", `/api/workspace-access?cashAccountIds=${kasaId},${otherId}`, { cookie: adminCookie })).json.writers[writer.id], [kasaId]);
+    assert.equal((await bulk({ writers: { [writer.id]: [] } })).status, 200);
+    assert.equal((await view(writer)).canRecord, false);
+
+    // Yetki geri alınınca kayıt da kapanır; paylaşım kaldırılıp yeniden verilirse yetki geri gelmez.
+    assert.equal((await share({ canWrite: true })).status, 201);
+    assert.equal((await share({ canWrite: false })).status, 201);
+    assert.equal((await add(writer)).status, 403);
+    assert.equal((await share({ canWrite: true })).status, 201);
+    assert.equal((await call("DELETE", `/api/cash-accounts/${kasaId}/access?userId=${writer.id}`, { cookie: owner.cookie })).status, 200);
+    assert.equal((await add(writer)).status, 403);
+    assert.equal((await share()).status, 201);
+    assert.equal((await add(writer)).status, 403);
+  } finally {
+    for (const u of [owner, writer]) await call("DELETE", `/api/users/${u.id}`, { cookie: adminCookie });
+  }
+});
+
 test("workspaces: a kasa opens in a workspace; a workspace holding kasas cannot be deleted", async () => {
   const noWs = await call("POST", "/api/cash-accounts", { cookie: adminCookie, body: { name: `${RUN_TAG}_noWs` } });
   assert.equal(noWs.status, 400, "a workspace is required");
