@@ -845,6 +845,14 @@ test("cash accounts: a plain share only views; full access works as if the user 
     assert.equal((await bulk()).status, 200);
     assert.equal((await view(writer)).canManage, true);
     assert.deepEqual((await call("GET", `/api/workspace-access?cashAccountIds=${kasaId},${otherId}`, { cookie: adminCookie })).json.writers[writer.id], [kasaId]);
+    // Kasa izinleri sayfası: tek kasa, yalnız değişen kişi; diğer kişi ve kasalar aynı kalır, günlükte kasa adı görünür.
+    const one = await call("PUT", "/api/workspace-access", { cookie: adminCookie, body: { cashAccountIds: [kasaId], grants: { [third.id]: [kasaId] }, writers: { [third.id]: [kasaId] } } });
+    assert.equal(one.status, 200);
+    assert.deepEqual([...(await view(owner)).writerUserIds].sort(), [writer.id, third.id].sort());
+    assert.ok(JSON.stringify((await call("GET", "/api/activity", { cookie: adminCookie })).json).includes(`Kasa erişimi güncellendi (${kasaName})`));
+    assert.equal((await call("PUT", "/api/workspace-access", { cookie: adminCookie, body: { cashAccountIds: [kasaId], grants: { [third.id]: [] }, writers: { [third.id]: [] } } })).status, 200);
+    assert.deepEqual((await view(owner)).writerUserIds, [writer.id]);
+    assert.deepEqual((await call("GET", `/api/workspace-access?cashAccountIds=${kasaId},${otherId}`, { cookie: adminCookie })).json.grants[writer.id].sort(), [kasaId, otherId].sort());
     assert.equal((await bulk({ writers: { [writer.id]: [] } })).status, 200);
     assert.equal((await view(writer)).canManage, false);
 

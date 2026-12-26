@@ -5,6 +5,7 @@ import { LanguageSetup, Login } from "./components/Login";
 import { ProfileModal } from "./components/ProfileModal";
 import { Dashboard } from "./components/Dashboard";
 import { Records } from "./components/Records";
+import { KasaPermissions } from "./components/KasaPermissions";
 import { recordEditCheck } from "./lib/kasaAccess";
 import { RecordModal } from "./components/records/RecordModal";
 import { DebtMarkModal } from "./components/DebtMarkModal";
@@ -1205,6 +1206,7 @@ export default function Home() {
               onNoteColumnsChanged={refreshNoteColumns}
               rateInfo={rateInfo}
               onExchangeRatesChanged={() => refreshExchangeRates()}
+              kasaPermsPanel={<KasaPermissions language={language} users={users} sections={sections} onChanged={() => { refreshCashAccounts(); }} />}
               usersPanel={
                 <Users
                   language={language}

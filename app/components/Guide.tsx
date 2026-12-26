@@ -373,8 +373,8 @@ export function Guide({ language }: { language: Language }) {
         <p>
           {tx(
             language,
-            "Ayarlar'dan şirket adını/logosunu, yazı tipi ve renk tercihlerini, engellenen IP listesini ve (süper admin için) Ana Sayfa'da hangi paylaşılan kasaların birleştirileceğini yönetebilirsiniz. Veri (Database) Ayarları'ndan tüm verilerinizi JSON olarak dışa/içe aktarabilirsiniz.",
-            "Ayarlar lets you manage the company name/logo, font and color preferences, the blocked-IP list, and (for super admins) which shared kasas get merged into Ana Sayfa. Database Settings lets you export/import all your data as JSON.",
+            "Ayarlar'dan şirket adını/logosunu, yazı tipi ve renk tercihlerini, engellenen IP listesini ve (süper admin için) Ana Sayfa'da hangi paylaşılan kasaların birleştirileceğini yönetebilirsiniz. Süper admin, Ayarlar > Kasa izinleri tablosunda her kasayı kimin gördüğünü ve kimin tam yetkili olduğunu birlikte görür ve değiştirir. Veri (Database) Ayarları'ndan tüm verilerinizi JSON olarak dışa/içe aktarabilirsiniz.",
+            "Ayarlar lets you manage the company name/logo, font and color preferences, the blocked-IP list, and (for super admins) which shared kasas get merged into Ana Sayfa. In Settings > Cash account permissions a super admin sees and changes, in one table, who can view and who has full access to each cash account. Database Settings lets you export/import all your data as JSON.",
             "Ji Mîhengan hûn dikarin navê/logoya kompaniyê, tercîhên curenivîs û rengî, lîsteya IP'yên astengkirî û (ji bo super-admin) kîjan qaseyên parvekirî di Rûpela Sereke de tên yekbûn bi rêve bibin. Ji Mîhengên Danegehê hûn dikarin hemû daneyên xwe wek JSON derxin/têxin.",
           )}
         </p>

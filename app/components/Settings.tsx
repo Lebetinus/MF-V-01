@@ -10,7 +10,7 @@ import type { BlockedIp, KasaSection, NoteColumn, Language, SectionScope, Typogr
 import { notify } from "../lib/notify";
 import { downloadBlob } from "../lib/download";
 
-type SettingsTab = "general" | "typography" | "sections" | "rates" | "noteTasks" | "users" | "access" | "database";
+type SettingsTab = "general" | "typography" | "sections" | "rates" | "noteTasks" | "users" | "access" | "kasaPerms" | "database";
 
 export function Settings({
   language,
@@ -26,6 +26,7 @@ export function Settings({
   sections,
   onSectionsChanged,
   usersPanel,
+  kasaPermsPanel,
   noteColumns = [],
   onNoteColumnsChanged,
   rateInfo = { manual: {}, auto: {}, date: null },
@@ -44,6 +45,7 @@ export function Settings({
   sections: KasaSection[];
   onSectionsChanged: () => void;
   usersPanel?: ReactNode;
+  kasaPermsPanel?: ReactNode;
   noteColumns?: NoteColumn[];
   onNoteColumnsChanged?: () => void;
   rateInfo?: { manual: Record<string, number>; auto: Record<string, number>; date: string | null };
@@ -66,6 +68,7 @@ export function Settings({
     { label: tx(language, "ORGANİZASYON", "ORGANIZATION", "SAZÎ"), items: [
       { id: "sections", label: tx(language, "Çalışma alanları", "Workspaces", "Qadên xebatê"), badge: cashSectionCount ? String(cashSectionCount) : "", show: true },
       { id: "access", label: tx(language, "Kullanıcılar ve yetkiler", "Users and permissions", "Bikarhêner û destûr"), show: isSuperAdmin },
+      { id: "kasaPerms", label: tx(language, "Kasa izinleri", "Cash account permissions", "Destûrên qaseyan"), show: isSuperAdmin },
       { id: "noteTasks", label: tx(language, "Not görevleri", "Note tasks", "Erkên nîşeyan"), show: true },
     ] },
     { label: tx(language, "VERİ", "DATA", "DANE"), items: [
@@ -609,6 +612,7 @@ export function Settings({
       )}
 
       {tab === "access" && isSuperAdmin && usersPanel}
+      {tab === "kasaPerms" && isSuperAdmin && kasaPermsPanel}
 
       {tab === "database" && (
         <div className="settings">
