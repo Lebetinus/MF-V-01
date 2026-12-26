@@ -57,7 +57,7 @@ export const PUT = withErrorHandling(async (request: Request) => {
   const scope = new Set(parsed.data.cashAccountIds);
 
   const db = getDb();
-  const owned = await db.select({ id: cashAccounts.id, owner: cashAccounts.ownerUserId }).from(cashAccounts).where(inArray(cashAccounts.id, [...scope]));
+  const owned = await db.select({ id: cashAccounts.id, name: cashAccounts.name, owner: cashAccounts.ownerUserId }).from(cashAccounts).where(inArray(cashAccounts.id, [...scope]));
   const existing = new Set(owned.map((o) => o.id));
 
   await db.transaction(async (tx) => {
@@ -73,6 +73,8 @@ export const PUT = withErrorHandling(async (request: Request) => {
   });
   const targetIds = Object.keys(parsed.data.grants).map(Number).filter(Number.isInteger);
   const targets = targetIds.length ? await db.select({ name: users.name }).from(users).where(inArray(users.id, targetIds)) : [];
-  await logActivity(session.user, { category: "user", action: "access", summary: `Kasa erişimi güncellendi: ${targets.map((t) => t.name).join(", ") || "-"}` });
+  // Tek kasa değiştiyse Son İşlemler'de hangi kasa olduğu da görünür.
+  const kasa = owned.length === 1 ? owned[0].name : "";
+  await logActivity(session.user, { category: "user", action: "access", kasa, summary: `Kasa erişimi güncellendi${kasa ? ` (${kasa})` : ""}: ${targets.map((t) => t.name).join(", ") || "-"}` });
   return json({ ok: true });
 });

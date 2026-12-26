@@ -197,7 +197,7 @@ export function Users({
 }
 
 // Kasaları çalışma alanlarına göre gruplar (boş alanlar atlanır).
-function groupKasasByWorkspace(accounts: CashAccountSummary[], sections: KasaSection[], language: Language) {
+export function groupKasasByWorkspace(accounts: CashAccountSummary[], sections: KasaSection[], language: Language) {
   // Alanı olmayan kasalar da (varsa) ayrı bir grupta görünür, yetki ekranından kaybolmaz.
   return [...workspaceOptions(sections), { key: NO_WORKSPACE, label: noWorkspaceLabel(language) }]
     .map((w) => ({
