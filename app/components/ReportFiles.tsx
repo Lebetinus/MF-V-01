@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { date } from "../lib/finance";
 import { localizeData, tx } from "../lib/i18n";
-import { openAttachment } from "../lib/attachments";
+import { saveAttachment } from "../lib/attachments";
 import { notify } from "../lib/notify";
 import type { CashAccountSummary, Language } from "../lib/types";
 import { DeleteConfirmModal } from "./shared";
-import { ExcelAttachmentModal } from "./records/documents";
+import { ExcelAttachmentModal } from "./records/attachmentViewer";
 
 // Rapor > Rapor Yükle: Excel raporu içeriği okunmadan, dosyanın kendisi olarak saklanır (app/api/report-files).
 // Listeden açılır (Excel önizlemesi) ya da indirilir. Kasa seçimi isteğe bağlıdır: kasaya bağlı dosyayı yalnız o
@@ -87,12 +87,12 @@ export function ReportFiles({
     const file = await fetchFile(f);
     if (!file) return;
     if (canPreview(f.fileName)) setPreview(file);
-    else openAttachment(file, { forceDownload: true });
+    else saveAttachment(file);
   }
 
   async function downloadFile(f: ReportFile) {
     const file = await fetchFile(f);
-    if (file) openAttachment(file, { forceDownload: true });
+    if (file) saveAttachment(file);
   }
 
   async function remove(f: ReportFile, reason: string) {

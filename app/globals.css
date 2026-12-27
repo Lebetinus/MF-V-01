@@ -4216,7 +4216,18 @@ td[data-calc-money] :is(button, a, input, select, label) { cursor: pointer; }
 .docTooltip ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .docTooltip small { color: #747e8c; }
 .docCell:hover .docTooltip, .docCell:focus-within .docTooltip { display: block; }
-.excelViewModal { width: min(1100px, 95vw); max-width: 95vw; }
+.excelViewModal { width: min(1100px, 100%); max-width: 95vw; }
+/* Belge penceresi (records/attachmentViewer.tsx): not / kayıt kartının (.noteDrawer) da üstünde açılır. */
+.fileViewOverlay { z-index: 70; }
+.fileViewModal { width: min(1000px, 100%); max-width: 95vw; }
+.fileViewModal .modalHead h2 { min-width: 0; overflow-wrap: anywhere; }
+.fileViewFrame { display: block; width: 100%; height: calc(100vh - 210px); height: calc(100dvh - 210px); min-height: 320px; border: 1px solid #d6dde8; border-radius: 8px; background: #f3f5f9; }
+.fileViewImage { max-height: calc(100vh - 210px); max-height: calc(100dvh - 210px); overflow: auto; border: 1px solid #d6dde8; border-radius: 8px; background: #f3f5f9; }
+.fileViewImage button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.fileViewImage button.full { width: max-content; min-width: 100%; cursor: zoom-out; }
+.fileViewImage img { display: block; margin: 0 auto; max-width: 100%; max-height: calc(100vh - 212px); object-fit: contain; }
+.fileViewImage button.full img { max-width: none; max-height: none; }
+.fileViewMessage { margin: 0; padding: 40px 16px; text-align: center; color: #5b6677; }
 .excelViewScroll { max-height: 60vh; overflow: auto; border: 1px solid #d6dde8; border-radius: 8px; }
 .excelViewScroll table { min-width: 0; width: max-content; font-size: 11px; }
 .excelViewScroll td { padding: 4px 8px; white-space: nowrap; border: 1px solid #edeff2; }

@@ -4,9 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Title } from "./shared";
 import { tx, noteRelationLabel } from "../lib/i18n";
-import { openAttachment } from "../lib/attachments";
+import { canPreviewName, loadNoteAttachment } from "../lib/attachments";
 import { emptySheet, isSheetNote, sheetText, trimSheet } from "../lib/sheet";
 import { NoteSheetEditor, NoteSheetPreview } from "./NoteSheet";
+import { useAttachmentViewer } from "./records/attachmentViewer";
 import type { FinanceNote, Language, NoteColumn, NoteComment, NoteRelation, NoteSheet, NoteStatus, RecordAttachment, UserAccount } from "../lib/types";
 
 // Düzenleme penceresinden çıkan not: belgeler yeni eklenenler + kaldırılacak sıra numaraları olarak gider.
@@ -26,26 +27,6 @@ const shortLink = (u: string) => u.replace(/^https?:\/\//i, "").replace(/^www\./
 
 const MAX_NOTE_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_BYTES = 6 * 1024 * 1024;
-
-// Pdf/resim yeni sekmede açılır, diğer dosyalar indirilir (bkz. lib/attachments).
-function openDataFile(attachment: { name: string; data: string }) {
-  try {
-    openAttachment(attachment);
-  } catch {
-    // Bozuk veri — sessizce geçilir.
-  }
-}
-
-async function openNoteAttachment(noteId: number, index: number) {
-  try {
-    const response = await fetch(`/api/notes/${noteId}/attachments/${index}`);
-    if (!response.ok) return;
-    const data = await response.json();
-    if (data.attachment) openDataFile(data.attachment);
-  } catch {
-    // Ağ hatası — belge açılmaz.
-  }
-}
 
 export function Notes({
   language,
@@ -79,6 +60,7 @@ export function Notes({
   const [detailId, setDetailId] = useState<number | null>(null);
   const detailNote = detailId === null ? null : notes.find((n) => n.id === detailId) ?? null;
   const [dragOver, setDragOver] = useState<NoteStatus | null>(null);
+  const { openViewer, viewer } = useAttachmentViewer(language);
   // Okunmamış notlar sayfa açılınca sunucuda "okundu" olur (rozet söner) ama kartlar
   // kullanıcı onlara dokunana kadar renkli kalır — hangi notların yeni olduğu görülebilsin.
   const [highlightIds, setHighlightIds] = useState<Set<number>>(new Set());
@@ -257,7 +239,7 @@ export function Notes({
                     {note.attachmentNames && note.attachmentNames.length > 0 && (
                       <div className="noteAttachments">
                         {note.attachmentNames.map((name, index) => (
-                          <button type="button" key={`${name}-${index}`} className="noteAttachmentChip" title={name} onClick={() => openNoteAttachment(note.id, index)}>
+                          <button type="button" key={`${name}-${index}`} className="noteAttachmentChip" title={name} onClick={() => void openViewer(name, () => loadNoteAttachment(note.id, index))}>
                             📎 <span>{name}</span>
                           </button>
                         ))}
@@ -302,6 +284,7 @@ export function Notes({
         />,
         document.body,
       )}
+      {viewer}
       {messagesNote && createPortal(<NoteMessagesModal language={language} note={messagesNote} onClose={() => { setMessagesNote(null); onChanged?.(); }} />, document.body)}
     </div>
   );
@@ -314,6 +297,7 @@ function NoteDetailPanel({ language, note, columns, onClose, onEdit, onMessages 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  const { openViewer, viewer } = useAttachmentViewer(language);
   const column = columns.find((c) => c.key === note.status);
   const locale = language === "en" ? "en-GB" : "tr-TR";
   return (
@@ -337,7 +321,7 @@ function NoteDetailPanel({ language, note, columns, onClose, onEdit, onMessages 
             <b>{tx(language, "Belgeler", "Documents", "Belge")}</b>
             <div className="noteAttachments">
               {note.attachmentNames.map((name, index) => (
-                <button type="button" key={`${name}-${index}`} className="noteAttachmentChip" title={name} onClick={() => openNoteAttachment(note.id, index)}>📎 <span>{name}</span></button>
+                <button type="button" key={`${name}-${index}`} className="noteAttachmentChip" title={name} onClick={() => void openViewer(name, () => loadNoteAttachment(note.id, index))}>📎 <span>{name}</span></button>
               ))}
             </div>
           </div>
@@ -356,6 +340,7 @@ function NoteDetailPanel({ language, note, columns, onClose, onEdit, onMessages 
         <button type="button" className="light" onClick={onMessages}>💬 {tx(language, "Mesajlar", "Messages", "Peyam")}{note.commentCount ? ` (${note.commentCount})` : ""}</button>
         <button type="button" className="primary" onClick={onEdit}>✎ {tx(language, "Düzenle", "Edit", "Biguherîne")}</button>
       </footer>
+      {viewer}
     </aside>
   );
 }
@@ -484,6 +469,7 @@ function NoteModal({ language, initialStatus, initialNote, initialRelation, init
   const existingNames = initialNote?.attachmentNames ?? [];
   const [removedIdx, setRemovedIdx] = useState<number[]>([]);
   const [newFiles, setNewFiles] = useState<RecordAttachment[]>([]);
+  const { openViewer, viewer } = useAttachmentViewer(language);
   const [fileError, setFileError] = useState("");
   // Dosya okunurken Kaydet'e basılırsa belge kayda girmiyordu: okuma bitene kadar Kaydet bekletilir.
   const [readingFiles, setReadingFiles] = useState(0);
@@ -600,13 +586,14 @@ function NoteModal({ language, initialStatus, initialNote, initialRelation, init
             {existingNames.map((name, index) => !removedIdx.includes(index) && (
               <li key={`old-${index}`}>
                 <small className="attachmentFieldName">{name}</small>
-                {initialNote && <button type="button" className="light compact" onClick={() => openNoteAttachment(initialNote.id, index)}>⇩ {tx(language, "Aç / İndir", "Open / Download", "Veke / Daxîne")}</button>}
+                {initialNote && <button type="button" className="light compact" onClick={() => void openViewer(name, () => loadNoteAttachment(initialNote.id, index))}>{canPreviewName(name) ? tx(language, "Aç", "Open", "Veke") : `⇩ ${tx(language, "İndir", "Download", "Daxîne")}`}</button>}
                 <button type="button" className="light compact" onClick={() => setRemovedIdx((c) => [...c, index])}>{tx(language, "Kaldır", "Remove", "Rake")}</button>
               </li>
             ))}
             {newFiles.map((file, index) => (
               <li key={`new-${index}`}>
                 <small className="attachmentFieldName">{file.name}</small>
+                {canPreviewName(file.name) && <button type="button" className="light compact" onClick={() => void openViewer(file.name, async () => file)}>{tx(language, "Aç", "Open", "Veke")}</button>}
                 <button type="button" className="light compact" onClick={() => setNewFiles((c) => c.filter((_, i) => i !== index))}>{tx(language, "Kaldır", "Remove", "Rake")}</button>
               </li>
             ))}
@@ -615,5 +602,5 @@ function NoteModal({ language, initialStatus, initialNote, initialRelation, init
         {fileError && <small className="redText">{fileError}</small>}
       </label></div>
     <div className="modalActions"><button type="button" className="light" onClick={onClose}>{tx(language, "Vazgeç", "Cancel", "Betal Bike")}</button><button className="primary" disabled={!canSave || readingFiles > 0}>{readingFiles > 0 ? tx(language, "⏳ Dosya yükleniyor…", "⏳ Loading file…", "⏳ Pel tê barkirin…") : initialNote ? tx(language, "Değişiklikleri Kaydet", "Save Changes", "Guherînan Tomar Bike") : tx(language, "Notu Kaydet", "Save Note", "Nîşeyê Tomar Bike")}</button></div>
-  </form></div>;
+  </form>{viewer}</div>;
 }

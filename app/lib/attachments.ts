@@ -4,7 +4,7 @@
 // kullanıcının beyanıdır. Uygulamanın kendi origin'inde açılan bir blob,
 // SVG/HTML gibi "aktif" bir türse içindeki script uygulamanın oturumuyla
 // çalışır (stored XSS). Bu yüzden yalnız pasif türler (PDF ve raster
-// resimler) yeni sekmede gösterilir; geri kalan her şey türü
+// resimler) gösterilir; geri kalan her şey türü
 // application/octet-stream'e zorlanarak indirilir.
 
 const INLINE_SAFE_MIME = /^(application\/pdf|image\/(png|jpeg|gif|webp|bmp))$/i;
@@ -14,8 +14,35 @@ export function attachmentMime(data: string): string {
   return (match?.[1] || "application/octet-stream").trim().toLowerCase();
 }
 
-export function canOpenInline(mime: string): boolean {
-  return INLINE_SAFE_MIME.test(mime);
+// Bazı bilgisayarlar dosyanın türünü bildirmez; o zaman tür uzantıdan bulunur. Yalnız pasif türler listededir.
+const MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  bmp: "image/bmp",
+};
+const extensionOf = (name: string) => /\.([^.]+)$/.exec(name)?.[1].toLowerCase() ?? "";
+
+function passiveMime(attachment: { name: string; data: string }): string | null {
+  const mime = attachmentMime(attachment.data);
+  return INLINE_SAFE_MIME.test(mime) ? mime : MIME_BY_EXTENSION[extensionOf(attachment.name)] ?? null;
+}
+
+export type PreviewKind = "excel" | "image" | "pdf";
+const isExcel = (name: string) => /\.(xlsx|xlsm)$/i.test(name);
+const kindOfMime = (mime: string | null | undefined): PreviewKind | null => (!mime ? null : mime === "application/pdf" ? "pdf" : "image");
+
+// Uygulama içindeki pencerede nasıl gösterilir; null = gösterilemez, indirilir.
+export function previewKind(attachment: { name: string; data: string }): PreviewKind | null {
+  return isExcel(attachment.name) ? "excel" : kindOfMime(passiveMime(attachment));
+}
+
+// İçerik henüz indirilmemişken yalnız adına bakarak ("Aç" düğmesi için).
+export function canPreviewName(name: string): boolean {
+  return isExcel(name) || extensionOf(name) in MIME_BY_EXTENSION;
 }
 
 function dataUrlBytes(data: string): Uint8Array {
@@ -31,27 +58,22 @@ function dataUrlBytes(data: string): Uint8Array {
   return new TextEncoder().encode(decodeURIComponent(body));
 }
 
-// Eki güvenli bir blob URL'sine çevirir. Satır içi açılamayan türlerde
-// blob türü application/octet-stream olur, böylece tarayıcı onu asla
-// sayfa olarak yorumlamaz.
-export function attachmentBlobUrl(data: string): { url: string; inline: boolean } {
-  const mime = attachmentMime(data);
-  const inline = canOpenInline(mime);
-  const blob = new Blob([dataUrlBytes(data) as BlobPart], { type: inline ? mime : "application/octet-stream" });
-  return { url: URL.createObjectURL(blob), inline };
+// Ekin içeriği. Gösterilemeyen türlerde blob türü application/octet-stream olur, böylece tarayıcı onu asla sayfa
+// olarak yorumlamaz. (data: adresi fetch ile okunmaz: canlıdaki güvenlik kuralı, connect-src 'self', bunu engeller.)
+export function attachmentBlob(attachment: { name: string; data: string }): Blob {
+  return new Blob([dataUrlBytes(attachment.data) as BlobPart], { type: passiveMime(attachment) ?? "application/octet-stream" });
 }
 
-// PDF/resim yeni sekmede açılır, diğer her şey indirilir.
-export function openAttachment(attachment: { name: string; data: string }, options: { forceDownload?: boolean } = {}): void {
-  const { url, inline } = attachmentBlobUrl(attachment.data);
+export function attachmentBlobUrl(attachment: { name: string; data: string }): string {
+  return URL.createObjectURL(attachmentBlob(attachment));
+}
+
+// Eki dosya olarak indirir.
+export function saveAttachment(attachment: { name: string; data: string }): void {
+  const url = attachmentBlobUrl(attachment);
   const link = document.createElement("a");
   link.href = url;
-  if (inline && !options.forceDownload) {
-    link.target = "_blank";
-    link.rel = "noopener";
-  } else {
-    link.download = attachment.name || "dosya";
-  }
+  link.download = attachment.name || "dosya";
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -74,15 +96,11 @@ export async function loadRecordAttachment(
   return body.attachment;
 }
 
-// Kayıt ekini indirip açar. İndirme uzun sürerse tarayıcı tıklama iznini düşürür ve yeni sekme açılışı
-// engellenir; o durumda dosya sekme yerine indirilir.
-export async function openRecordAttachment(
-  recordId: number | undefined,
-  attachment: { name: string; data: string; ref?: number },
-  index: number,
-  options: { forceDownload?: boolean } = {},
-): Promise<void> {
-  const started = Date.now();
-  const loaded = await loadRecordAttachment(recordId, attachment, index);
-  openAttachment(loaded, { forceDownload: options.forceDownload || Date.now() - started > 4000 });
+// Not listesi yalnız belge adlarını taşır; içerik tıklanınca indirilir.
+export async function loadNoteAttachment(noteId: number, index: number): Promise<{ name: string; data: string }> {
+  const response = await fetch(`/api/notes/${noteId}/attachments/${index}`);
+  if (!response.ok) throw new Error(`Belge indirilemedi (${response.status})`);
+  const body = (await response.json()) as { attachment?: { name: string; data: string } };
+  if (!body.attachment?.data) throw new Error("Belge içeriği bulunamadı");
+  return body.attachment;
 }
