@@ -1,18 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { ConfirmModal } from "../shared";
 import { noWorkspaceLabel, workspaceKeyOf, workspaceOptions } from "../KasaManage";
 import { tx, localizeData, noteRelationLabel } from "../../lib/i18n";
 import { fxRateLabel } from "../../lib/fx";
-import { loadRecordAttachment, openAttachment } from "../../lib/attachments";
+import { canPreviewName, loadRecordAttachment, saveAttachment } from "../../lib/attachments";
 import { date, money, normalizeRecord, todayKey } from "../../lib/finance";
 import type { CashAccountSummary, FinanceNote, KasaSection, Kind, Language, NoteRelation, NoteStatus, RecordAttachment, RecordItem } from "../../lib/types";
 import { notify } from "../../lib/notify";
 import { DETAIL_MAX_CELL, DETAIL_MAX_COLS, DETAIL_MAX_ROWS, DetailTableEditor, parseClipboardTable, trimDetailTable } from "./detailTable";
 import { SuggestInput, TagsInput } from "./inputs";
-import { ExcelAttachmentModal } from "./documents";
+import { useAttachmentViewer } from "./attachmentViewer";
 import { AmountInput, Money } from "../Money";
 
 export function RecordModal({
@@ -126,7 +125,7 @@ export function RecordModal({
     setForm((f) => ({ ...f, kind: nextKind }));
   }
   // Kayıtlı detay tablosu pencere açıldığında kapalı başlar; yeni yapıştırılan tablo açık gelir.
-  const [excelView, setExcelView] = useState<{ name: string; data: string } | null>(null);
+  const { openViewer, viewer } = useAttachmentViewer(language);
   const [detailOpen, setDetailOpen] = useState(false);
   const previous = (field: "source" | "person" | "alias" | "project") => [
     ...new Set(
@@ -206,15 +205,11 @@ export function RecordModal({
       return null;
     }
   }
-  async function showExcelAttachment(attachment: RecordAttachment, index: number) {
-    const loaded = await resolveAttachment(attachment, index);
-    if (loaded) setExcelView(loaded);
-  }
   async function downloadAttachment(stored: RecordAttachment, index: number) {
     const attachment = await resolveAttachment(stored, index);
     if (!attachment) return;
     try {
-      openAttachment(attachment, { forceDownload: true });
+      saveAttachment(attachment);
     } catch {
       const link = document.createElement("a");
       link.href = attachment.data;
@@ -599,9 +594,9 @@ export function RecordModal({
                 {form.attachments!.map((att, index) => (
                   <li key={`${att.name}-${index}`}>
                     <small className="attachmentFieldName">{att.name}</small>
-                    {/\.(xlsx|xlsm)$/i.test(att.name) && (
-                      <button type="button" className="light compact" onClick={() => void showExcelAttachment(att, index)}>
-                        ▦ {tx(language, "Aç", "Open", "Veke")}
+                    {canPreviewName(att.name) && (
+                      <button type="button" className="light compact" onClick={() => void openViewer(att.name, () => loadRecordAttachment(initial?.id, att, index))}>
+                        {tx(language, "Aç", "Open", "Veke")}
                       </button>
                     )}
                     <button type="button" className="light compact" onClick={() => void downloadAttachment(att, index)}>
@@ -636,7 +631,7 @@ export function RecordModal({
               </details>
             )}
           </div>
-          {excelView && createPortal(<ExcelAttachmentModal language={language} attachment={excelView} onClose={() => setExcelView(null)} />, document.body)}
+          {viewer}
           <div className="wide notesRow">
             <label>
               {tx(language, "Not", "Note", "Nîşe")}

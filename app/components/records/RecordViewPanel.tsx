@@ -4,10 +4,10 @@ import { useEffect } from "react";
 import { tx, localizeData } from "../../lib/i18n";
 import { date } from "../../lib/finance";
 import { fxRateLabel } from "../../lib/fx";
-import { openRecordAttachment } from "../../lib/attachments";
-import { notify } from "../../lib/notify";
-import type { Language, RecordAttachment, RecordItem } from "../../lib/types";
+import { loadRecordAttachment } from "../../lib/attachments";
+import type { Language, RecordItem } from "../../lib/types";
 import { Money } from "../Money";
+import { useAttachmentViewer } from "./attachmentViewer";
 import { detailRowCount } from "./detailTable";
 
 // Gelir/Gider görünüm kartı: kaydın içeriği düzenleme açılmadan sağ üstte küçük bir kartta okunur.
@@ -17,14 +17,7 @@ export function RecordViewPanel({ language, record: x, canEdit, inline, onClose,
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  // Liste ekin içeriğini taşımaz: tıklanınca indirilir, sonra dosya olarak kaydedilir.
-  async function downloadDoc(doc: RecordAttachment, index: number) {
-    try {
-      await openRecordAttachment(x.id, doc, index, { forceDownload: true });
-    } catch {
-      notify(tx(language, "Belge açılamadı. Lütfen tekrar deneyin.", "The document could not be opened. Please try again.", "Belge nehat vekirin. Ji kerema xwe dîsa biceribîne."));
-    }
-  }
+  const { openViewer, viewer } = useAttachmentViewer(language);
   const kindLabel = x.kind === "income" ? tx(language, "Gelir", "Income", "Dahat") : tx(language, "Gider", "Expense", "Mesref");
   const tableRows = detailRowCount(x.detailTable);
   const rows: [string, string][] = [
@@ -62,7 +55,7 @@ export function RecordViewPanel({ language, record: x, canEdit, inline, onClose,
             <b>{tx(language, "Belgeler", "Documents", "Belge")}</b>
             <div className="noteAttachments">
               {(x.attachments ?? []).map((doc, i) => (
-                <button type="button" key={`${doc.name}-${i}`} className="noteAttachmentChip" onClick={() => void downloadDoc(doc, i)} title={doc.name}>📎 <span>{doc.name}</span></button>
+                <button type="button" key={`${doc.name}-${i}`} className="noteAttachmentChip" onClick={() => void openViewer(doc.name, () => loadRecordAttachment(x.id, doc, i))} title={doc.name}>📎 <span>{doc.name}</span></button>
               ))}
               {tableRows > 0 && (
                 <button type="button" className="noteAttachmentChip" onClick={onOpenTable}>▦ <span>{tx(language, "Detay tablosu", "Detail table", "Tabloya hûrguliyan")} ({tableRows})</span></button>
@@ -75,6 +68,7 @@ export function RecordViewPanel({ language, record: x, canEdit, inline, onClose,
         <button type="button" className="light" onClick={onMessages}>💬 {tx(language, "Mesajlar", "Messages", "Peyam")}</button>
         {canEdit && <button type="button" className="primary" onClick={onEdit}>✎ {tx(language, "Düzenle", "Edit", "Biguherîne")}</button>}
       </footer>
+      {viewer}
     </aside>
   );
 }

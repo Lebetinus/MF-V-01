@@ -279,9 +279,9 @@ export function Guide({ language }: { language: Language }) {
         <p>
           {tx(
             language,
-            "Bir kayda Excel, Word, PowerPoint, PDF ya da resim dosyası ekleyebilirsiniz (en fazla 5 dosya, dosya başına ~6MB). PDF ve CSV/Excel dosyaları uygulama içinde önizlenebilir; diğer dosya türleri \"İndir\" ile bilgisayarınıza kaydedilir.",
-            "You can attach Excel, Word, PowerPoint, PDF or image files to a record (up to 5 files, ~6MB each). PDF and CSV/Excel files can be previewed inside the app; other file types are saved to your computer via \"Download\".",
-            "Hûn dikarin pelên Excel, Word, PowerPoint an PDF li qeydekê zêde bikin (herî zêde 5 pel, ~6MB ji bo her pelî). Pelên PDF û CSV/Excel dikarin di hundirê sepanê de werin pêşdîtin; cureyên din bi \"Daxîne\" li ser kompîturê tên tomarkirin.",
+            "Bir kayda Excel, Word, PowerPoint, PDF ya da resim dosyası ekleyebilirsiniz (en fazla 5 dosya, dosya başına ~6MB). Belgenin adına tıklayınca resim, PDF ve Excel (.xlsx) dosyaları uygulama içinde bir pencerede açılır; penceredeki \"İndir\" ile dosyayı ayrıca kaydedebilirsiniz. Word, PowerPoint ve diğer türler doğrudan iner. Telefonda PDF için \"Yeni sekmede aç\"ı kullanın.",
+            "You can attach Excel, Word, PowerPoint, PDF or image files to a record (up to 5 files, ~6MB each). Click a document's name to open images, PDF and Excel (.xlsx) files in a window inside the app; \"Download\" in that window saves the file. Word, PowerPoint and other types download directly. On a phone, use \"Open in new tab\" for PDFs.",
+            "Hûn dikarin pelên Excel, Word, PowerPoint an PDF li qeydekê zêde bikin (herî zêde 5 pel, ~6MB ji bo her pelî). Dema li navê belgeyê bitikînin, wêne, PDF û Excel (.xlsx) di pencereyekê de vedibin; bi \"Daxe\" hûn dikarin pelê tomar bikin. Word, PowerPoint û cureyên din rasterast tên daxistin.",
           )}
         </p>
       ),
