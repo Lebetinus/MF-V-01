@@ -31,18 +31,22 @@ function passiveMime(attachment: { name: string; data: string }): string | null 
   return INLINE_SAFE_MIME.test(mime) ? mime : MIME_BY_EXTENSION[extensionOf(attachment.name)] ?? null;
 }
 
-export type PreviewKind = "excel" | "image" | "pdf";
-const isExcel = (name: string) => /\.(xlsx|xlsm)$/i.test(name);
+export type PreviewKind = "excel" | "word" | "image" | "pdf";
+// Eski .xls ve .doc biçimleri tarayıcıda okunamaz; indirilir.
+export const isExcelPreview = (name: string) => /\.(xlsx|xlsm|csv)$/i.test(name);
+const isWordPreview = (name: string) => /\.docx$/i.test(name);
 const kindOfMime = (mime: string | null | undefined): PreviewKind | null => (!mime ? null : mime === "application/pdf" ? "pdf" : "image");
 
 // Uygulama içindeki pencerede nasıl gösterilir; null = gösterilemez, indirilir.
 export function previewKind(attachment: { name: string; data: string }): PreviewKind | null {
-  return isExcel(attachment.name) ? "excel" : kindOfMime(passiveMime(attachment));
+  if (isExcelPreview(attachment.name)) return "excel";
+  if (isWordPreview(attachment.name)) return "word";
+  return kindOfMime(passiveMime(attachment));
 }
 
 // İçerik henüz indirilmemişken yalnız adına bakarak ("Aç" düğmesi için).
 export function canPreviewName(name: string): boolean {
-  return isExcel(name) || extensionOf(name) in MIME_BY_EXTENSION;
+  return isExcelPreview(name) || isWordPreview(name) || extensionOf(name) in MIME_BY_EXTENSION;
 }
 
 function dataUrlBytes(data: string): Uint8Array {
