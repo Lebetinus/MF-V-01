@@ -7,9 +7,10 @@ import type { ViewSheet } from "../../lib/excelView";
 import { tx } from "../../lib/i18n";
 import { notify } from "../../lib/notify";
 import type { Language } from "../../lib/types";
+import { renderWord, WORD_FRAME_HTML, WORD_FRAME_SANDBOX } from "../../lib/wordView";
 
-// Belgeler (kayıt ve not ekleri) uygulamadan çıkmadan bir pencerede açılır: resim, PDF ve Excel. Gösterilemeyen
-// türler (Word, PowerPoint, eski .xls…) doğrudan indirilir. Güvenlik kuralı için bkz. lib/attachments.
+// Belgeler (kayıt ve not ekleri) uygulamadan çıkmadan bir pencerede açılır: resim, PDF, Excel ve Word. Gösterilemeyen
+// türler (PowerPoint, eski .doc / .xls…) doğrudan indirilir. Güvenlik kuralı için bkz. lib/attachments.
 type FileData = { name: string; data: string };
 type View = { name: string; file: null } | { name: string; file: FileData; kind: PreviewKind; url: string };
 
@@ -58,7 +59,7 @@ export function useAttachmentViewer(language: Language): { openViewer: (name: st
         saveAttachment(file);
         return;
       }
-      const url = kind === "excel" ? "" : attachmentBlobUrl(file);
+      const url = kind === "image" || kind === "pdf" ? attachmentBlobUrl(file) : "";
       urlRef.current = url;
       setView({ name: file.name, file, kind, url });
     } catch {
@@ -83,6 +84,37 @@ function canFramePdf(): boolean {
   return !ios && navigator.pdfViewerEnabled !== false;
 }
 
+// Word belgesi: ayrı, kod çalıştırmayan bir çerçevede çizilir (bkz. lib/wordView).
+function WordView({ language, file, onClose }: { language: Language; file: FileData; onClose: () => void }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const fitRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const observer = new ResizeObserver(() => fitRef.current?.());
+    if (frame.current) observer.observe(frame.current);
+    return () => observer.disconnect();
+  }, []);
+  async function draw() {
+    const doc = frame.current?.contentDocument;
+    if (!doc?.getElementById("page")) return;
+    // Odak belgenin içindeyken de Esc pencereyi kapatsın.
+    doc.addEventListener("keydown", (e) => { if (e.key === "Escape") onClose(); });
+    try {
+      fitRef.current = (await renderWord(attachmentBlob(file), doc)).fit;
+      setState("ready");
+    } catch {
+      setState("error");
+    }
+  }
+  return (
+    <>
+      {state === "loading" && <p className="fileViewMessage" role="status">{tx(language, "Yükleniyor…", "Loading…", "Tê barkirin…")}</p>}
+      {state === "error" && <p className="fileViewMessage">{tx(language, "Word belgesi okunamadı; dosya bozuk ya da şifreli olabilir. “İndir” ile bilgisayarınızda açmayı deneyin.", "The Word document could not be read; it may be damaged or password-protected. Try “Download” and open it on your computer.", "Belgeya Wordê nehat xwendin; dibe ku xerabe an bi şîfre be. Bi “Daxe” biceribîne.")}</p>}
+      <iframe ref={frame} className="fileViewFrame fileViewWord" style={state === "error" ? { display: "none" } : undefined} title={file.name} sandbox={WORD_FRAME_SANDBOX} srcDoc={WORD_FRAME_HTML} onLoad={() => void draw()} />
+    </>
+  );
+}
+
 function FileViewModal({ language, view, onClose }: { language: Language; view: View; onClose: () => void }) {
   // Resim pencereye sığdırılır; tıklayınca gerçek boyutuna geçer.
   const [fullSize, setFullSize] = useState(false);
@@ -92,11 +124,16 @@ function FileViewModal({ language, view, onClose }: { language: Language; view: 
     <div className="overlay fileViewOverlay" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal fileViewModal" role="dialog" aria-modal="true" aria-label={view.name}>
         <div className="modalHead">
-          <h2 title={view.name}>{view.name}</h2>
+          <div>
+            <h2 title={view.name}>{view.name}</h2>
+            {view.file && view.kind === "word" && <p>{tx(language, "Word belgesinin önizlemesi; sayfa düzeni Word'dekinden biraz farklı olabilir. Asıl dosya için “İndir”.", "Preview of the Word document; the layout may differ slightly from Word. Use “Download” for the file itself.", "Pêşdîtina belgeya Wordê; dibe ku rûpel hinekî cuda xuya bike.")}</p>}
+          </div>
           <button type="button" onClick={onClose} aria-label={tx(language, "Kapat", "Close", "Bigire")}>×</button>
         </div>
         {!view.file ? (
           <p className="fileViewMessage" role="status">{tx(language, "Yükleniyor…", "Loading…", "Tê barkirin…")}</p>
+        ) : view.kind === "word" ? (
+          <WordView language={language} file={view.file} onClose={onClose} />
         ) : view.kind === "pdf" ? (
           canFramePdf() ? (
             // Küçük sayfa listesi kapalı, sayfa genişliğe sığdırılmış açılır (Chrome / Edge).
@@ -116,7 +153,7 @@ function FileViewModal({ language, view, onClose }: { language: Language; view: 
         <div className="modalActions">
           {view.file && (
             <>
-              <a className="light fileViewLink" href={view.url} target="_blank" rel="noopener">↗ {tx(language, "Yeni sekmede aç", "Open in new tab", "Di tabeke nû de veke")}</a>
+              {view.url && <a className="light fileViewLink" href={view.url} target="_blank" rel="noopener">↗ {tx(language, "Yeni sekmede aç", "Open in new tab", "Di tabeke nû de veke")}</a>}
               <button type="button" className="light" onClick={() => saveAttachment(view.file)}>⇩ {tx(language, "İndir", "Download", "Daxe")}</button>
             </>
           )}

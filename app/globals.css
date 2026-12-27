@@ -4220,8 +4220,10 @@ td[data-calc-money] :is(button, a, input, select, label) { cursor: pointer; }
 /* Belge penceresi (records/attachmentViewer.tsx): not / kayıt kartının (.noteDrawer) da üstünde açılır. */
 .fileViewOverlay { z-index: 70; }
 .fileViewModal { width: min(1000px, 100%); max-width: 95vw; }
-.fileViewModal .modalHead h2 { min-width: 0; overflow-wrap: anywhere; }
+.fileViewModal .modalHead > div { min-width: 0; }
+.fileViewModal .modalHead h2 { overflow-wrap: anywhere; }
 .fileViewFrame { display: block; width: 100%; height: calc(100vh - 210px); height: calc(100dvh - 210px); min-height: 320px; border: 1px solid #d6dde8; border-radius: 8px; background: #f3f5f9; }
+.fileViewWord { height: calc(100vh - 240px); height: calc(100dvh - 240px); }
 .fileViewImage { max-height: calc(100vh - 210px); max-height: calc(100dvh - 210px); overflow: auto; border: 1px solid #d6dde8; border-radius: 8px; background: #f3f5f9; }
 .fileViewImage button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .fileViewImage button.full { width: max-content; min-width: 100%; cursor: zoom-out; }

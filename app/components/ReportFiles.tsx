@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { date } from "../lib/finance";
 import { localizeData, tx } from "../lib/i18n";
-import { saveAttachment } from "../lib/attachments";
+import { isExcelPreview as canPreview, saveAttachment } from "../lib/attachments";
 import { notify } from "../lib/notify";
 import type { CashAccountSummary, Language } from "../lib/types";
 import { DeleteConfirmModal } from "./shared";
@@ -17,8 +17,6 @@ type ReportFile = { id: number; createdAt: string; title: string; fileName: stri
 const MAX_BYTES = 15 * 1024 * 1024;
 const ACCEPT = ".xlsx,.xlsm,.xls,.csv";
 const isExcelName = (name: string) => /\.(xlsx|xlsm|xls|csv)$/i.test(name);
-// Önizleme yalnız .xlsx / .xlsm için (eski .xls ve .csv indirilir).
-const canPreview = (name: string) => /\.(xlsx|xlsm)$/i.test(name);
 const withoutExt = (name: string) => name.replace(/\.[^.]+$/, "");
 
 function fileSize(bytes: number): string {

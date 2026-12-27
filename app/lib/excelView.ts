@@ -87,7 +87,66 @@ function formatValue(v: unknown, numFmt: string | undefined): { text: string; nu
   return { text: String(v), num: false };
 }
 
+// CSV: ayraç (; , ya da sekme) ilk satırdan anlaşılır; tırnak içindeki ayraç ve satır sonları hücrede kalır.
+export function parseCsv(text: string): string[][] {
+  const declared = /^sep=(.)\r?\n/i.exec(text);
+  if (declared) text = text.slice(declared[0].length);
+  const firstLine = text.slice(0, /\r|\n/.exec(text)?.index ?? text.length).replace(/"[^"]*"/g, "");
+  const count = (ch: string) => firstLine.split(ch).length - 1;
+  const separator = declared?.[1] ?? [";", "\t", ","].reduce((best, ch) => (count(ch) > count(best) ? ch : best));
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch !== '"') cell += ch;
+      else if (text[i + 1] === '"') cell += text[++i];
+      else quoted = false;
+    } else if (ch === '"' && cell === "") quoted = true;
+    else if (ch === separator) {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      rows.push([...row, cell]);
+      row = [];
+      cell = "";
+    } else cell += ch;
+  }
+  if (cell !== "" || row.length) rows.push([...row, cell]);
+  return rows;
+}
+
+// Türkçe Excel'in kaydettiği CSV çoğu zaman UTF-8 değil, Windows-1254'tür.
+export function decodeCsv(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1254").decode(bytes);
+  }
+}
+
+function csvView(name: string, table: string[][], maxRows: number): ViewSheet[] {
+  const colCount = Math.min(MAX_COLS, table.reduce((max, r) => Math.max(max, r.length), 0));
+  const shown = table.slice(0, maxRows);
+  const cols = Array.from({ length: colCount }, (_, c) => {
+    const longest = shown.reduce((max, r) => Math.max(max, r[c]?.length ?? 0), 0);
+    return { letter: colLetter(c + 1), width: Math.max(60, Math.min(420, longest * 7 + 20)) };
+  });
+  const rows = shown.map((r, i) => ({
+    n: i + 1,
+    cells: cols.map((_, c) => {
+      const text = r[c] ?? "";
+      return { text, num: /^\s*[-+]?\d[\d.,\s]*%?\s*$/.test(text) };
+    }),
+  }));
+  return [{ name, cols, rows, moreRows: Math.max(0, table.length - shown.length) }];
+}
+
 export async function readWorkbookView(file: File, maxRows = 500): Promise<ViewSheet[]> {
+  if (/\.csv$/i.test(file.name)) return csvView(file.name, parseCsv(decodeCsv(await file.arrayBuffer())), maxRows);
   const { newWorkbook } = await import("./excel");
   const workbook = await newWorkbook();
   await workbook.xlsx.load(await file.arrayBuffer());
